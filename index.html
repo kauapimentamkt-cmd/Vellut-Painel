@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vellut — Painel</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--plum:#21051d;--cream:#f8f0ef;--bg:#faf6f4;--card:#fff;--ink:#21051d;--muted:#6f5a6a;--line:#e6d9dc;--accent:#6e2150;--soft:#f1e7e8;--ok:#2f6b4f;--warn:#9a5b12;--err:#b3322f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0)}
+@media (prefers-color-scheme:dark){:root{--bg:#1a0316;--card:#2a0e25;--ink:#f8f0ef;--muted:#c4aebd;--line:#472342;--accent:#e0b0cb;--soft:#351530;--ok:#8fd0b0;--warn:#e6b676;--err:#f0a3a0}}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+h1,h2,h3{font:400 1.4rem/1.2 Marcellus,Georgia,serif;margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{background:var(--plum);color:var(--cream);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:env(safe-area-inset-top,0);z-index:20}
+header b{font:400 1.2rem Marcellus,serif}header small{display:block;opacity:.75}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;border-bottom:1px solid var(--line);position:sticky;top:calc(env(safe-area-inset-top,0) + 58px);background:var(--bg);z-index:15}
+nav button{flex:none;border:1px solid var(--line);background:none;border-radius:99px;padding:7px 15px}nav button[aria-current=true]{background:var(--plum);color:var(--cream);border-color:var(--plum)}
+@media (prefers-color-scheme:dark){nav button[aria-current=true]{background:var(--cream);color:var(--plum)}}
+main{max-width:860px;margin:0 auto;padding:16px 16px 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}.wrap{flex-wrap:wrap}.grow{flex:1;min-width:0}
+.muted{color:var(--muted);font-size:.9rem}.tag{font-size:.78rem;border:1px solid var(--line);border-radius:99px;padding:1px 9px;white-space:nowrap}
+.ok{color:var(--ok);border-color:var(--ok)}.warn{color:var(--warn);border-color:var(--warn)}.bad{color:var(--err);border-color:var(--err)}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 14px}.pri{background:var(--plum);color:var(--cream);border-color:var(--plum)}
+@media (prefers-color-scheme:dark){.pri{background:var(--cream);color:var(--plum)}}
+.btn:disabled{opacity:.45;cursor:not-allowed}.danger{color:var(--err)}
+.fld{margin:12px 0}.fld label{display:block;font-size:.9rem;margin-bottom:4px}
+.fld input,.fld select,.fld textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:11px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.thumb{width:56px;height:56px;border-radius:8px;object-fit:cover;background:var(--plum);flex:none}
+.err{color:var(--err);font-size:.88rem;margin:6px 0}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;border-radius:16px 16px 0 0;overflow:hidden;overscroll-behavior:contain}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:rgba(20,2,17,.62)}
+@media (min-width:700px){dialog{margin:auto;border-radius:16px}}
+.dh,.df{padding:14px 18px}.dh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.df{border-top:1px solid var(--line)}
+.db{overflow-y:auto;flex:1 1 auto;min-height:0;padding:0 18px 12px}
+.sw{display:inline-flex;gap:6px;align-items:center;font-size:.9rem}.sw input{width:20px;height:20px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}#toast.on{opacity:1}
+.login{max-width:380px;margin:12vh auto;padding:0 20px}
+</style>
+</head>
+<body>
+<div id="app"></div><dialog id="dlg"></dialog><div id="toast" role="status" aria-live="polite"></div>
+<script>
+const SB={url:"https://rblbcfqtcsscggsngpen.supabase.co",key:"sb_publishable_hdk52XyLQHRdF-1lCL0TJw_JDH_ln9p"};
+const $=s=>document.querySelector(s),BRL=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}),money=c=>BRL.format((c||0)/100);
+function h(t,a,...k){const e=document.createElement(t);for(const[n,v]of Object.entries(a||{})){if(n==="class")e.className=v;else if(n.startsWith("on"))e.addEventListener(n.slice(2),v);else if(n.startsWith("aria-")&&typeof v==="boolean")e.setAttribute(n,String(v));else if(v===true)e.setAttribute(n,"");else if(v!==false&&v!=null)e.setAttribute(n,v)}for(const c of k.flat())if(c!=null&&c!==false)e.append(c);return e}
+const brl2c=s=>{s=String(s).trim().replace(/[^\d.,]/g,"");if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"");const n=parseFloat(s);return isFinite(n)?Math.round(n*100):NaN};
+const c2in=c=>(c/100).toFixed(2).replace(".",",");
+let tt;const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2600)};
+// ---- acesso ao banco (Supabase REST, sempre com o login da equipe) ----
+let S=null,ST=null,ROLE="",tab="orders",poll,known=null,sound=true,DEMO=false;const DEMO_IMG={},realFetch=window.fetch.bind(window);
+const saveS=()=>{if(DEMO)return;try{S?localStorage.setItem("vellut-adm",JSON.stringify(S)):localStorage.removeItem("vellut-adm")}catch(e){}};
+async function refresh(){const r=await fetch(SB.url+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:S.refresh})});if(!r.ok){S=null;saveS();throw new Error("Sessão expirada. Entre de novo.")}const j=await r.json();S={token:j.access_token,refresh:j.refresh_token,uid:j.user.id};saveS()}
+async function req(path,o={},retry=true){
+ const r=await fetch(SB.url+path,{method:o.method||"GET",headers:{apikey:SB.key,Authorization:"Bearer "+S.token,...(o.json!==false&&o.body!==undefined?{"Content-Type":"application/json"}:{}),...(o.headers||{})},body:o.raw?o.body:o.body!==undefined?JSON.stringify(o.body):undefined});
+ if(r.status===401&&retry){await refresh();return req(path,o,false)}
+ const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+ if(!r.ok)throw new Error((j&&(j.message||j.msg||j.error))||"Erro "+r.status);return j}
+const get=(t,q)=>req("/rest/v1/"+t+"?"+q),post=(t,b)=>req("/rest/v1/"+t,{method:"POST",body:b,headers:{Prefer:"return=representation"}}),patch=(t,q,b)=>req("/rest/v1/"+t+"?"+q,{method:"PATCH",body:b,headers:{Prefer:"return=representation"}}),del=(t,q)=>req("/rest/v1/"+t+"?"+q,{method:"DELETE"}),rpc=(n,b)=>req("/rest/v1/rpc/"+n,{method:"POST",body:b});
+const imgUrl=p=>p?(DEMO_IMG[p]||SB.url+"/storage/v1/object/public/product-images/"+p):"";
+async function login(email,pw){const r=await fetch(SB.url+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify({email,password:pw})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status===400?"E-mail ou senha incorretos.":j.msg||"Não foi possível entrar.");S={token:j.access_token,refresh:j.refresh_token,uid:j.user.id};saveS()}
+async function boot(){const[m]=await get("store_members","user_id=eq."+S.uid+"&select=store_id,role&limit=1");if(!m)throw new Error("Este e-mail não tem acesso a nenhuma loja. Peça ao dono para liberar.");ROLE=m.role;[ST]=await get("stores","id=eq."+m.store_id+"&select=id,name,is_open")}
+// ---- textos e regras de pedido ----
+const OS={awaiting_payment:"Aguardando PIX",received:"Novo",confirmed:"Confirmado",preparing:"Em preparo",ready:"Pronto",out_for_delivery:"Saiu para entrega",delivered:"Concluído",cancelled:"Cancelado"};
+const PS={pending:"PIX pendente",paid:"PIX pago",failed:"Falhou",expired:"Expirado",cancelled:"Cancelado",refunded:"Estornado",partially_refunded:"Estorno parcial",cash_on_delivery:"A receber",collected:"Recebido"};
+const PM={pix:"PIX",cash:"Dinheiro",debit_card:"Débito",credit_card:"Crédito"};
+const next=o=>({received:["confirmed","Confirmar pedido"],confirmed:["preparing","Iniciar preparo"],preparing:["ready",o.order_type==="delivery"?"Marcar como pronto":"Pronto para retirada"],ready:o.order_type==="delivery"?["out_for_delivery","Saiu para entrega"]:["delivered","Entregue ao cliente"],out_for_delivery:["delivered","Marcar como entregue"]})[o.order_status];
+const hm=d=>new Date(d).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+function beep(){if(!sound)return;try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();o.stop(c.currentTime+.25)}catch(e){}}
+// ---- dialogo ----
+const dlg=()=>$("#dlg");function modal(title,body,foot,sub){const d=dlg();d.replaceChildren(h("div",{class:"dh"},h("div",null,h("h2",null,title),sub&&h("div",{class:"muted"},sub)),h("button",{class:"btn","aria-label":"Fechar",onclick:()=>d.close()},"✕")),h("div",{class:"db"},body),foot&&h("div",{class:"df"},foot));if(!d.open)d.showModal()}
+const fail=e=>toast(e&&e.message?e.message:"Algo deu errado. Tente novamente.");
+async function run(fn,okmsg){try{await fn();if(okmsg)toast(okmsg);return true}catch(e){fail(e);return false}}
+function demoStart(){
+ const now=Date.now(),iso=m=>new Date(now-m*60000).toISOString();
+ const pz=[["Centro",500],["Balneário",600],["Morro da Cruz",800],["Japuíba",700],["Nova Angra",800],["Belém",1000],["Areal",800],["Banqueta Início",900],["Banqueta Predinhos",1100],["Banqueta Final",1300]];
+ const P=(i,c,n,d,pc,x={})=>({id:"p"+i,store_id:"S",category_id:c,name:n,description:d,ingredients:null,price_cents:pc,available:true,active:true,featured:false,image_path:null,sort_order:i,...x});
+ const O=(n,nm,ph,type,pm,ps,os,sub,fee,min,x={})=>({id:"o"+n,store_id:"S",order_number:n,customer_name:nm,customer_phone:ph,order_type:type,payment_method:pm,payment_status:ps,order_status:os,subtotal_cents:sub,delivery_fee_cents:fee,discount_cents:0,total_cents:sub+fee,created_at:iso(min),...(type==="delivery"?{address_street:"Rua das Flores",address_number:"120",address_neighborhood:"Centro",address_reference:"Perto da praça"}:{}),...x});
+ const DB={store_members:[{store_id:"S",user_id:"U1",role:"owner"}],stores:[{id:"S",name:"Vellut Açaí",is_open:true}],
+  categories:[{id:"c1",store_id:"S",name:"Açaí tradicional",sort_order:1,active:true},{id:"c2",store_id:"S",name:"Combos",sort_order:2,active:true}],
+  products:[P(1,"c1","Açaí 500 ml","Açaí batido na hora.",2200),P(2,"c1","Açaí 300 ml","Porção individual.",1600),P(3,"c2","Combo duplo","Dois açaís de 300 ml.",3800,{featured:true})],
+  delivery_zones:pz.map(([n,f],i)=>({id:"z"+i,store_id:"S",neighborhood:n,fee_cents:f,active:true,sort_order:i+1,is_demo:true,match_names:[]})),
+  orders:[O(5,"Maria Souza","5524999998888","delivery","pix","pending","awaiting_payment",2200,500,2,{}),O(4,"João Lima","5524999990000","pickup","cash","cash_on_delivery","received",3800,0,6,{change_for_cents:5000,notes:"Sem granola"}),O(3,"Ana Costa","5524988887777","delivery","pix","paid","preparing",1600,800,25,{}),O(2,"Pedro Alves","5524977776666","pickup","debit_card","collected","delivered",2200,0,90,{}),O(1,"Carla Dias","5524966665555","delivery","cash","cash_on_delivery","cancelled",3800,700,120,{})],
+  order_items:[{id:"i5",order_id:"o5",product_name:"Açaí 500 ml",quantity:1,line_total_cents:2200},{id:"i4",order_id:"o4",product_name:"Combo duplo",quantity:1,line_total_cents:3800},{id:"i3",order_id:"o3",product_name:"Açaí 300 ml",quantity:1,line_total_cents:1600}],
+  order_item_options:[{id:"x1",order_item_id:"i5",group_name:"Cremes",option_name:"Creme de ninho",quantity:1},{id:"x2",order_item_id:"i5",group_name:"Complementos",option_name:"Granola",quantity:1}]};
+ const parseQ=q=>{const f=[];let ord=null,lim=null;for(const[k,v]of new URLSearchParams(q)){if(k==="select")continue;if(k==="order"){ord=v;continue}if(k==="limit"){lim=+v;continue}const m=v.match(/^(eq|in)\.(.*)$/);if(m)f.push([k,m[1],m[1]==="in"?m[2].replace(/^\(|\)$/g,"").split(","):m[2]])}return{f,ord,lim}};
+ const match=(r,f)=>f.every(([k,op,v])=>op==="eq"?String(r[k])===v:v.includes(String(r[k])));
+ window.fetch=async(url,o={})=>{url=String(url);const J=(x,s=200)=>({ok:s<300,status:s,text:async()=>x===null?"":JSON.stringify(x)});const b=o.body&&typeof o.body==="string"?JSON.parse(o.body):o.body;
+  let m=url.match(/\/rest\/v1\/rpc\/(\w+)/);if(m){const od=DB.orders.find(x=>x.id===b.p_order_id),n=m[1];
+   if(n==="confirm_manual_pix"){od.payment_status="paid";od.order_status="received"}else if(n==="cancel_unpaid_pix"){od.payment_status="cancelled";od.order_status="cancelled"}
+   else if(n==="mark_cash_collected")od.payment_status="collected";else if(n==="set_product_available")DB.products.find(p=>p.id===b.p_product_id).available=b.p_available;return J(null,204)}
+  m=url.match(/\/rest\/v1\/(\w+)(?:\?(.*))?$/);
+  if(m){const t=m[1],q=parseQ(m[2]||""),meth=o.method||"GET";
+   if(meth==="GET"){let r=DB[t].filter(x=>match(x,q.f));if(q.ord){const s=q.ord.split(",")[0],c=s.split(".")[0],d=s.endsWith(".desc");r=[...r].sort((a,b)=>(a[c]>b[c]?1:a[c]<b[c]?-1:0)*(d?-1:1))}if(q.lim)r=r.slice(0,q.lim);return J(r)}
+   if(meth==="POST"){const rows=b.map(x=>({id:t+Math.random().toString(36).slice(2,7),...x}));DB[t].push(...rows);return J(rows,201)}
+   if(meth==="PATCH"){const r=DB[t].filter(x=>match(x,q.f));r.forEach(x=>Object.assign(x,b));return J(r)}
+   if(meth==="DELETE"){if(t==="categories"&&DB.products.some(p=>q.f.some(([k,,v])=>k==="id"&&p.category_id===v)))return J({message:"Esta categoria ainda tem produtos."},409);DB[t]=DB[t].filter(x=>!match(x,q.f));return J(null,204)}}
+  m=url.match(/\/storage\/v1\/object\/product-images\/(.+)$/);
+  if(m){if(o.method==="POST")DEMO_IMG[m[1]]=URL.createObjectURL(o.body);else delete DEMO_IMG[m[1]];return J({Key:"ok"})}
+  return J({message:"não encontrado"},404)};
+ DEMO=true;S={token:"demo",refresh:"demo",uid:"U1"}}
+// ---- tela de login ----
+function loginView(msg){
+ const f=h("div",{class:"login"},h("h1",null,"Vellut · Painel"),h("p",{class:"muted"},"Acesso da equipe da loja."),
+  h("div",{class:"fld"},h("label",{for:"em"},"E-mail"),h("input",{id:"em",type:"email",autocomplete:"username"})),
+  h("div",{class:"fld"},h("label",{for:"pw"},"Senha"),h("input",{id:"pw",type:"password",autocomplete:"current-password"})),
+  h("p",{class:"err",id:"lerr",role:"alert"},msg||""),
+  h("button",{class:"btn pri",style:"width:100%",id:"lgo",onclick:async()=>{$("#lerr").textContent="";const b=$("#lgo");b.disabled=true;try{await login($("#em").value.trim(),$("#pw").value);await boot();start()}catch(e){$("#lerr").textContent=(e&&e.name==="TypeError")?"Não foi possível conectar ao servidor. Se você está na prévia, use a demonstração.":e.message;b.disabled=false}}},"Entrar"),h("button",{class:"btn",style:"width:100%;margin-top:10px",onclick:async()=>{demoStart();await boot();start()}},"Ver demonstração (dados fictícios)"));
+ $("#app").replaceChildren(f)}
+// ---- estrutura ----
+const TABS=[["orders","Pedidos",0],["products","Produtos",0],["zones","Entregas",1]];
+function shell(){
+ const owner=ROLE==="owner";
+ $("#app").replaceChildren(h("header",null,h("div",null,h("b",null,ST.name),h("small",null,ST.is_open?"Aceitando pedidos":"Pedidos pausados")),h("div",{class:"row"},owner&&h("button",{class:"btn",onclick:()=>run(async()=>{const[r]=await patch("stores","id=eq."+ST.id,{is_open:!ST.is_open});ST.is_open=r.is_open;shell();view()},ST.is_open?"Pedidos pausados":"Pedidos reabertos")},ST.is_open?"Pausar pedidos":"Reabrir"),h("button",{class:"btn",onclick:()=>{S=null;clearInterval(poll);if(DEMO){DEMO=false;window.fetch=realFetch}saveS();loginView()}},"Sair"))),
+  DEMO&&h("div",{class:"muted",style:"padding:6px 16px;background:var(--soft)"},"Modo demonstração: dados fictícios. Nada é salvo no banco da loja."),h("nav",{"aria-label":"Seções"},...TABS.filter(t=>!t[2]||owner).map(([k,l])=>h("button",{"aria-current":tab===k,onclick:()=>{tab=k;shell();view()}},l))),h("main",{id:"main"}))}
+function start(){tab="orders";shell();view();clearInterval(poll);known=null;poll=setInterval(()=>{if(tab==="orders"&&!dlg().open)view(true)},8000)}
+function view(quiet){({orders:ordersView,products:productsView,zones:zonesView})[tab](quiet)}
+// ---- PEDIDOS ----
+let OF="active";
+async function ordersView(quiet){
+ const m=$("#main");if(!m)return;
+ try{
+  const all=await get("orders","store_id=eq."+ST.id+"&order=created_at.desc&limit=100&select=*");
+  const fresh=all.filter(o=>o.order_status==="received").map(o=>o.id);
+  if(known&&fresh.some(i=>!known.includes(i))){beep();toast("Novo pedido recebido")}known=fresh;
+  const G={wait:["Aguardando PIX",o=>o.order_status==="awaiting_payment"],active:["Em andamento",o=>["received","confirmed","preparing","ready","out_for_delivery"].includes(o.order_status)],done:["Concluídos",o=>o.order_status==="delivered"],canc:["Cancelados",o=>o.order_status==="cancelled"]};
+  const today=new Date().toDateString(),td=all.filter(o=>new Date(o.created_at).toDateString()===today&&o.order_status!=="cancelled"),sum=td.reduce((s,o)=>s+o.total_cents,0);
+  m.replaceChildren(
+   h("div",{class:"card row wrap"},h("div",null,h("div",{class:"muted"},"Hoje"),h("b",null,td.length+" pedidos")),h("div",null,h("div",{class:"muted"},"Vendas"),h("b",null,money(sum))),h("div",null,h("div",{class:"muted"},"Ticket médio"),h("b",null,money(td.length?Math.round(sum/td.length):0))),h("label",{class:"sw"},h("input",{type:"checkbox",checked:sound,onchange:e=>{sound=e.target.checked}}),"Som")),
+   h("div",{class:"row wrap",style:"margin-bottom:10px;justify-content:flex-start"},...Object.entries(G).map(([k,[l,f]])=>h("button",{class:"btn"+(OF===k?" pri":""),onclick:()=>{OF=k;ordersView()}},l+" ("+all.filter(f).length+")"))),
+   ...(()=>{const l=all.filter(G[OF][1]);return l.length?l.map(o=>h("button",{class:"card",style:"width:100%;text-align:left",onclick:()=>orderDetail(o.id)},h("div",{class:"row"},h("b",null,"#"+o.order_number+" · "+o.customer_name),h("b",null,money(o.total_cents))),h("div",{class:"row wrap",style:"justify-content:flex-start;margin-top:6px"},h("span",{class:"tag"},OS[o.order_status]),h("span",{class:"tag "+(o.payment_status==="paid"||o.payment_status==="collected"?"ok":o.payment_status==="pending"?"warn":"")},PM[o.payment_method]+" · "+PS[o.payment_status]),h("span",{class:"muted"},(o.order_type==="delivery"?"Entrega · "+o.address_neighborhood:"Retirada")+" · "+hm(o.created_at))))):[h("p",{class:"muted"},"Nenhum pedido aqui.")]})())
+ }catch(e){if(!quiet)fail(e)}}
+async function orderDetail(id){
+ try{
+  const[o]=await get("orders","id=eq."+id+"&select=*");const it=await get("order_items","order_id=eq."+id+"&select=*");
+  const ops=it.length?await get("order_item_options","order_item_id=in.("+it.map(i=>i.id).join(",")+")&select=*"):[];
+  const act=async(fn,msg)=>{if(await run(fn,msg)){dlg().close();ordersView()}},n=next(o),pixWait=o.payment_method==="pix"&&o.payment_status==="pending"&&o.order_status==="awaiting_payment",cash=o.payment_status==="cash_on_delivery",final=["delivered","cancelled"].includes(o.order_status);
+  const wa="https://wa.me/"+o.customer_phone+"?text="+encodeURIComponent("Olá, "+o.customer_name+"! Sobre o seu pedido #"+o.order_number+" na Vellut.");
+  modal("Pedido #"+o.order_number,[
+   h("div",{class:"row wrap",style:"justify-content:flex-start"},h("span",{class:"tag"},OS[o.order_status]),h("span",{class:"tag"},PM[o.payment_method]+" · "+PS[o.payment_status])),
+   h("p",null,h("b",null,o.customer_name),h("br"),h("a",{href:wa,target:"_blank",rel:"noopener"},"WhatsApp "+o.customer_phone)),
+   o.order_type==="delivery"?h("p",null,"Entrega: "+o.address_street+", "+o.address_number+(o.address_complement?" ("+o.address_complement+")":"")+" · "+o.address_neighborhood+(o.address_reference?" · Ref.: "+o.address_reference:"")):h("p",null,"Retirada na loja"),
+   o.notes&&h("p",null,"Observações: "+o.notes),
+   ...it.map(i=>h("div",{class:"card"},h("div",{class:"row"},h("b",null,i.quantity+"× "+i.product_name),h("span",null,money(i.line_total_cents))),...ops.filter(p=>p.order_item_id===i.id).map(p=>h("div",{class:"muted"},p.group_name+": "+p.option_name+(p.quantity>1?" ×"+p.quantity:""))))),
+   h("div",{class:"row"},h("span",{class:"muted"},"Subtotal / entrega / desconto"),h("span",null,money(o.subtotal_cents)+" / "+money(o.delivery_fee_cents)+" / "+money(o.discount_cents))),
+   h("div",{class:"row"},h("b",null,"Total"),h("b",null,money(o.total_cents))),
+   o.change_for_cents&&h("p",{class:"warn"},"Troco para "+money(o.change_for_cents)+": devolver "+money(o.change_for_cents-o.total_cents)),
+   pixWait&&h("p",{class:"warn"},"Confira no app do banco se entrou exatamente "+money(o.total_cents)+" antes de confirmar."),
+   o.payment_method==="pix"&&["paid","refunded"].includes(o.payment_status)&&o.order_status==="cancelled"&&h("p",{class:"err"},"PIX já pago neste pedido cancelado: faça o estorno no banco.")],
+   h("div",{class:"row wrap"},
+    pixWait&&h("button",{class:"btn pri",onclick:()=>act(()=>rpc("confirm_manual_pix",{p_order_id:o.id}),"PIX confirmado")},"Confirmar recebimento do PIX"),
+    pixWait&&h("button",{class:"btn danger",onclick:()=>confirm("Cancelar este pedido não pago?")&&act(()=>rpc("cancel_unpaid_pix",{p_order_id:o.id}),"Pedido cancelado")},"Cancelar (não pago)"),
+    !pixWait&&n&&h("button",{class:"btn pri",onclick:()=>act(()=>patch("orders","id=eq."+o.id,{order_status:n[0]}),OS[n[0]])},n[1]),
+    cash&&!final&&["cash","debit_card","credit_card"].map(m=>h("button",{class:"btn",onclick:()=>act(()=>rpc("mark_cash_collected",{p_order_id:o.id,p_method:m}),"Recebimento registrado")},"Recebido: "+PM[m])),
+    !pixWait&&!final&&h("button",{class:"btn danger",onclick:()=>confirm("Cancelar este pedido?")&&act(()=>patch("orders","id=eq."+o.id,{order_status:"cancelled"}),"Pedido cancelado")},"Cancelar pedido")),hm(o.created_at))
+ }catch(e){fail(e)}}
+// ---- PRODUTOS ----
+async function productsView(){
+ const m=$("#main");if(!m)return;
+ try{
+  const[cats,prods]=await Promise.all([get("categories","store_id=eq."+ST.id+"&order=sort_order.asc,name.asc&select=*"),get("products","store_id=eq."+ST.id+"&order=sort_order.asc,name.asc&select=*")]);
+  const owner=ROLE==="owner";
+  m.replaceChildren(h("div",{class:"row",style:"margin-bottom:12px"},h("h2",null,"Produtos"),owner&&h("div",null,h("button",{class:"btn",onclick:()=>catEditor(cats)},"Categorias"),h("button",{class:"btn pri",style:"margin-left:6px",onclick:()=>cats.length?productEditor(null,cats):toast("Crie uma categoria primeiro")},"Novo produto"))),
+   ...cats.map(c=>h("section",null,h("h3",{style:"margin:18px 0 8px"},c.name+(c.active?"":" (oculta)")),...(prods.filter(p=>p.category_id===c.id).map(p=>h("div",{class:"card row"},h("img",{class:"thumb",alt:"",src:imgUrl(p.image_path)||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"}),h("div",{class:"grow"},h("b",null,p.name),h("div",{class:"muted"},money(p.price_cents)+(p.active?"":" · oculto"))),
+     h("label",{class:"sw"},h("input",{type:"checkbox",checked:p.available,onchange:e=>run(()=>rpc("set_product_available",{p_product_id:p.id,p_available:e.target.checked}),e.target.checked?"Disponível":"Indisponível")}),"Disponível"),
+     owner&&h("button",{class:"btn",onclick:()=>productEditor(p,cats)},"Editar"))))))) 
+ }catch(e){fail(e)}}
+function resize(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error("Não foi possível processar a imagem.")),"image/webp",.82)};img.onerror=()=>rej(new Error("Imagem inválida."));img.src=u})}
+function productEditor(p,cats){
+ const P=p?{...p}:{name:"",description:"",ingredients:"",price_cents:0,category_id:cats[0].id,featured:false,active:true,available:true,image_path:null,sort_order:0};let pv=P.image_path,newPath=null,old=p&&p.image_path,msg="";
+ const f=(id,l,v,t="text")=>h("div",{class:"fld"},h("label",{for:"p-"+id},l),h("input",{id:"p-"+id,type:t,value:v}));
+ const body=[h("div",{class:"row",style:"justify-content:flex-start;margin-top:8px"},h("img",{class:"thumb",id:"pimg",alt:"Foto do produto",style:"width:88px;height:88px",src:imgUrl(P.image_path)||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"}),h("div",null,h("input",{id:"pfile",type:"file",accept:"image/*",style:"display:none",onchange:async e=>{const fl=e.target.files[0];if(!fl)return;try{toast("Enviando foto…");const b=await resize(fl),path=ST.id+"/"+(crypto.randomUUID?crypto.randomUUID():Date.now())+".webp";await req("/storage/v1/object/product-images/"+path,{method:"POST",body:b,raw:true,headers:{"Content-Type":"image/webp"}});if(newPath)await req("/storage/v1/object/product-images/"+newPath,{method:"DELETE"}).catch(()=>{});newPath=path;P.image_path=path;$("#pimg").src=imgUrl(path);toast("Foto enviada. Toque em Salvar.")}catch(er){fail(er)}}}),h("button",{class:"btn",onclick:()=>$("#pfile").click()},P.image_path?"Trocar foto":"Adicionar foto"),P.image_path&&h("button",{class:"btn danger",style:"margin-left:6px",onclick:()=>{P.image_path=null;$("#pimg").removeAttribute("src");toast("Foto removida. Toque em Salvar.")}},"Remover"))),
+  f("name","Nome do produto",P.name),h("div",{class:"fld"},h("label",{for:"p-desc"},"Descrição"),h("textarea",{id:"p-desc",rows:"2"},P.description||"")),f("ing","Ingredientes",P.ingredients||""),
+  h("div",{class:"two"},f("price","Preço (R$)",c2in(P.price_cents),"text"),h("div",{class:"fld"},h("label",{for:"p-cat"},"Categoria"),h("select",{id:"p-cat"},...cats.map(c=>h("option",{value:c.id,selected:c.id===P.category_id},c.name))))),
+  h("div",{class:"row wrap",style:"justify-content:flex-start;gap:18px"},...[["featured","Destaque"],["active","Visível no cardápio"],["available","Disponível"]].map(([k,l])=>h("label",{class:"sw"},h("input",{type:"checkbox",id:"p-"+k,checked:P[k]}),l))),h("p",{class:"err",id:"perr",role:"alert"})];
+ const foot=h("div",{class:"row wrap"},p?h("button",{class:"btn danger",onclick:async()=>{if(!confirm("Excluir "+p.name+"? Pedidos antigos continuam guardados."))return;if(await run(()=>del("products","id=eq."+p.id),"Produto excluído")){if(p.image_path)req("/storage/v1/object/product-images/"+p.image_path,{method:"DELETE"}).catch(()=>{});dlg().close();productsView()}}},"Excluir"):h("span"),
+  h("button",{class:"btn pri",id:"psave",onclick:async()=>{const name=$("#p-name").value.trim(),price=brl2c($("#p-price").value);const e=$("#perr");e.textContent="";
+   if(name.length<1)return e.textContent="Informe o nome do produto.";if(!(price>=0))return e.textContent="Informe um preço válido, por exemplo 22,00.";
+   const row={name,description:$("#p-desc").value.trim()||null,ingredients:$("#p-ing").value.trim()||null,price_cents:price,category_id:$("#p-cat").value,featured:$("#p-featured").checked,active:$("#p-active").checked,available:$("#p-available").checked,image_path:P.image_path};
+   $("#psave").disabled=true;
+   const ok=await run(async()=>{p?await patch("products","id=eq."+p.id,row):await post("products",[{...row,store_id:ST.id}])},"Produto salvo");
+   if(ok){if(old&&old!==P.image_path)req("/storage/v1/object/product-images/"+old,{method:"DELETE"}).catch(()=>{});dlg().close();productsView()}else $("#psave").disabled=false}},"Salvar"));
+ modal(p?"Editar produto":"Novo produto",body,foot)}
+function catEditor(cats){
+ const draw=list=>modal("Categorias",[...list.map(c=>h("div",{class:"card row"},h("input",{value:c.name,"aria-label":"Nome da categoria",style:"flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card)",onchange:e=>run(()=>patch("categories","id=eq."+c.id,{name:e.target.value.trim()||c.name}),"Categoria renomeada")}),h("label",{class:"sw"},h("input",{type:"checkbox",checked:c.active,onchange:e=>run(()=>patch("categories","id=eq."+c.id,{active:e.target.checked}),"Atualizado")}),"Visível"),h("button",{class:"btn danger",onclick:async()=>{if(confirm("Excluir a categoria "+c.name+"?")&&await run(()=>del("categories","id=eq."+c.id),"Categoria excluída")){draw(list.filter(x=>x!==c));productsView()}}},"Excluir"))),h("p",{class:"muted"},"Só é possível excluir categorias sem produtos.")],
+  h("div",{class:"row"},h("input",{id:"nc",placeholder:"Nova categoria",style:"flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card)"}),h("button",{class:"btn pri",onclick:async()=>{const n=$("#nc").value.trim();if(!n)return;try{const[r]=await post("categories",[{store_id:ST.id,name:n,sort_order:list.length+1}]);draw([...list,r]);productsView()}catch(e){fail(e)}}},"Adicionar")));draw(cats)}
+// ---- ENTREGAS ----
+async function zonesView(){
+ const m=$("#main");if(!m)return;
+ try{
+  const z=await get("delivery_zones","store_id=eq."+ST.id+"&order=sort_order.asc,neighborhood.asc&select=*");
+  const inp=(c,k)=>"flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card)";
+  m.replaceChildren(h("div",{class:"row",style:"margin-bottom:12px"},h("h2",null,"Entregas"),h("button",{class:"btn pri",onclick:()=>zoneNew(z)},"Nova região")),h("p",{class:"muted"},"Altere nomes e taxas aqui. Os valores marcados como demonstrativos ainda não foram definidos."),
+   ...z.map(r=>h("div",{class:"card"},h("div",{class:"row wrap"},h("input",{value:r.neighborhood,"aria-label":"Nome da região",style:inp(),onchange:e=>run(()=>patch("delivery_zones","id=eq."+r.id,{neighborhood:e.target.value.trim()||r.neighborhood}),"Nome atualizado")}),
+    h("input",{value:c2in(r.fee_cents),inputmode:"decimal","aria-label":"Taxa de entrega em reais",style:"width:100px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card)",onchange:async e=>{const c=brl2c(e.target.value);if(!(c>=0)){toast("Taxa inválida");e.target.value=c2in(r.fee_cents);return}if(await run(()=>patch("delivery_zones","id=eq."+r.id,{fee_cents:c,is_demo:false}),"Taxa atualizada")){r.fee_cents=c;r.is_demo=false;zonesView()}}}),
+    h("label",{class:"sw"},h("input",{type:"checkbox",checked:r.active,onchange:e=>run(()=>patch("delivery_zones","id=eq."+r.id,{active:e.target.checked}),e.target.checked?"Região ativada":"Região desativada")}),"Ativa"),
+    h("button",{class:"btn danger",onclick:async()=>{if(confirm("Excluir "+r.neighborhood+"? Se houver pedidos nela, desative em vez de excluir.")&&await run(()=>del("delivery_zones","id=eq."+r.id),"Região excluída"))zonesView()}},"Excluir")),r.is_demo&&h("span",{class:"tag warn",style:"margin-top:6px;display:inline-block"},"Taxa demonstrativa"))))
+ }catch(e){fail(e)}}
+function zoneNew(z){modal("Nova região",[h("div",{class:"fld"},h("label",{for:"zn"},"Nome"),h("input",{id:"zn"})),h("div",{class:"fld"},h("label",{for:"zf"},"Taxa (R$)"),h("input",{id:"zf",inputmode:"decimal",value:"0,00"})),h("p",{class:"err",id:"zerr",role:"alert"})],h("button",{class:"btn pri",onclick:async()=>{const n=$("#zn").value.trim(),c=brl2c($("#zf").value);if(!n)return $("#zerr").textContent="Informe o nome.";if(!(c>=0))return $("#zerr").textContent="Taxa inválida.";if(await run(()=>post("delivery_zones",[{store_id:ST.id,neighborhood:n,fee_cents:c,sort_order:z.length+1,match_names:[]}]),"Região criada")){dlg().close();zonesView()}}},"Criar região"))}
+// ---- inicio ----
+(async()=>{try{S=JSON.parse(localStorage.getItem("vellut-adm"))}catch(e){S=null}
+ if(S){try{await boot();return start()}catch(e){S=null;saveS();return loginView(e.message)}}loginView()})();
+</script>
+</body>
+</html>
