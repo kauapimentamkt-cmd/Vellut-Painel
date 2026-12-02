@@ -83,7 +83,7 @@ function demoStart(){
  const DB={store_members:[{store_id:"S",user_id:"U1",role:"owner"}],stores:[{id:"S",name:"Vellut Açaí",is_open:true}],
   categories:[{id:"c1",store_id:"S",name:"Açaí tradicional",sort_order:1,active:true},{id:"c2",store_id:"S",name:"Combos",sort_order:2,active:true}],
   products:[P(1,"c1","Açaí 500 ml","Açaí batido na hora.",2200),P(2,"c1","Açaí 300 ml","Porção individual.",1600),P(3,"c2","Combo duplo","Dois açaís de 300 ml.",3800,{featured:true})],
-  option_groups:[{id:"g1",store_id:"S",name:"Cremes",required:true,min_select:1,max_select:2,free_select:1,active:true},{id:"g2",store_id:"S",name:"Complementos",required:false,min_select:0,max_select:5,free_select:3,active:true}],options:[{id:"op1",store_id:"S",group_id:"g1",name:"Creme de ninho",price_cents:0,max_qty:1,active:true,available:true,sort_order:1},{id:"op2",store_id:"S",group_id:"g1",name:"Creme de avelã",price_cents:300,max_qty:1,active:true,available:true,sort_order:2},{id:"op3",store_id:"S",group_id:"g2",name:"Granola",price_cents:200,max_qty:1,active:true,available:true,sort_order:1}],product_option_groups:[{store_id:"S",product_id:"p1",group_id:"g1",sort_order:0},{store_id:"S",product_id:"p1",group_id:"g2",sort_order:0}],delivery_zones:pz.map(([n,f],i)=>({id:"z"+i,store_id:"S",neighborhood:n,fee_cents:f,active:true,sort_order:i+1,is_demo:true,match_names:[]})),
+  option_groups:[{id:"g1",store_id:"S",name:"Cremes",required:true,min_select:1,max_select:2,free_select:1,active:true},{id:"g2",store_id:"S",name:"Complementos",required:false,min_select:0,max_select:5,free_select:3,active:true}],options:[{id:"op1",store_id:"S",group_id:"g1",name:"Creme de ninho",price_cents:0,max_qty:1,active:true,available:true,sort_order:1},{id:"op2",store_id:"S",group_id:"g1",name:"Creme de avelã",price_cents:300,max_qty:1,active:true,available:true,sort_order:2},{id:"op3",store_id:"S",group_id:"g2",name:"Granola",price_cents:200,max_qty:1,active:true,available:true,sort_order:1}],product_option_groups:[{store_id:"S",product_id:"p1",group_id:"g1",sort_order:0},{store_id:"S",product_id:"p1",group_id:"g2",sort_order:0}],store_settings:[{store_id:"S",prep_time_min:30,banner_message:"",min_order_cents:1500,whatsapp:null}],delivery_zones:pz.map(([n,f],i)=>({id:"z"+i,store_id:"S",neighborhood:n,fee_cents:f,active:true,sort_order:i+1,is_demo:true,match_names:[]})),
   orders:[O(5,"Maria Souza","5524999998888","delivery","pix","pending","awaiting_payment",2200,500,2,{}),O(4,"João Lima","5524999990000","pickup","cash","cash_on_delivery","received",3800,0,6,{change_for_cents:5000,notes:"Sem granola"}),O(3,"Ana Costa","5524988887777","delivery","pix","paid","preparing",1600,800,25,{}),O(2,"Pedro Alves","5524977776666","pickup","debit_card","collected","delivered",2200,0,90,{}),O(1,"Carla Dias","5524966665555","delivery","cash","cash_on_delivery","cancelled",3800,700,120,{})],
   order_items:[{id:"i5",order_id:"o5",product_name:"Açaí 500 ml",quantity:1,line_total_cents:2200},{id:"i4",order_id:"o4",product_name:"Combo duplo",quantity:1,line_total_cents:3800},{id:"i3",order_id:"o3",product_name:"Açaí 300 ml",quantity:1,line_total_cents:1600}],
   order_item_options:[{id:"x1",order_item_id:"i5",group_name:"Cremes",option_name:"Creme de ninho",quantity:1},{id:"x2",order_item_id:"i5",group_name:"Complementos",option_name:"Granola",quantity:1}]};
@@ -112,13 +112,13 @@ function loginView(msg){
   h("button",{class:"btn pri",style:"width:100%",id:"lgo",onclick:async()=>{$("#lerr").textContent="";const b=$("#lgo");b.disabled=true;try{await login($("#em").value.trim(),$("#pw").value);await boot();start()}catch(e){$("#lerr").textContent=(e&&e.name==="TypeError")?"Não foi possível conectar ao servidor. Se você está na prévia, use a demonstração.":e.message;b.disabled=false}}},"Entrar"),h("button",{class:"btn",style:"width:100%;margin-top:10px",onclick:async()=>{demoStart();await boot();start()}},"Ver demonstração (dados fictícios)"));
  $("#app").replaceChildren(f)}
 // ---- estrutura ----
-const TABS=[["orders","Pedidos",0],["products","Produtos",0],["extras","Complementos",1],["zones","Entregas",1]];
+const TABS=[["orders","Pedidos",0],["products","Produtos",0],["extras","Complementos",1],["zones","Entregas",1],["store","Loja",1]];
 function shell(){
  const owner=ROLE==="owner";
- $("#app").replaceChildren(h("header",null,h("div",null,h("b",null,ST.name),h("small",null,ST.is_open?"Aceitando pedidos":"Pedidos pausados")),h("div",{class:"row"},owner&&h("button",{class:"btn",onclick:()=>run(async()=>{const[r]=await patch("stores","id=eq."+ST.id,{is_open:!ST.is_open});ST.is_open=r.is_open;shell();view()},ST.is_open?"Pedidos pausados":"Pedidos reabertos")},ST.is_open?"Pausar pedidos":"Reabrir"),h("button",{class:"btn",onclick:()=>{S=null;clearInterval(poll);if(DEMO){DEMO=false;window.fetch=realFetch}saveS();loginView()}},"Sair"))),
+ $("#app").replaceChildren(h("header",null,h("div",null,h("b",null,ST.name),h("small",null,ST.is_open?"Loja aberta":"Loja fechada")),h("div",{class:"row"},owner&&h("button",{class:"btn",onclick:()=>run(async()=>{const[r]=await patch("stores","id=eq."+ST.id,{is_open:!ST.is_open});ST.is_open=r.is_open;shell();view()},ST.is_open?"Loja fechada":"Loja aberta")},ST.is_open?"Fechar loja":"Abrir loja"),h("button",{class:"btn",onclick:()=>{S=null;clearInterval(poll);if(DEMO){DEMO=false;window.fetch=realFetch}saveS();loginView()}},"Sair"))),
   DEMO&&h("div",{class:"muted",style:"padding:6px 16px;background:var(--soft)"},"Modo demonstração: dados fictícios. Nada é salvo no banco da loja."),h("nav",{"aria-label":"Seções"},...TABS.filter(t=>!t[2]||owner).map(([k,l])=>h("button",{"aria-current":tab===k,onclick:()=>{tab=k;shell();view()}},l))),h("main",{id:"main"}))}
 function start(){tab="orders";shell();view();clearInterval(poll);known=null;poll=setInterval(()=>{if(tab==="orders"&&!dlg().open)view(true)},8000)}
-function view(quiet){({orders:ordersView,products:productsView,extras:extrasView,zones:zonesView})[tab](quiet)}
+function view(quiet){({orders:ordersView,products:productsView,extras:extrasView,zones:zonesView,store:storeView})[tab](quiet)}
 // ---- PEDIDOS ----
 let OF="active";
 async function ordersView(quiet){
@@ -242,6 +242,29 @@ async function groupEditor(gid){
    if(!name||name.length>80)return e.textContent="Informe o nome do grupo.";if(!(max>=1))return e.textContent="O máximo de escolhas deve ser 1 ou mais.";if(!(min>=0))min=0;if(req&&min<1)min=1;if(min>max)return e.textContent="O mínimo não pode ser maior que o máximo.";if(!(free>=0))free=0;
    $("#gsave").disabled=true;if(await run(()=>patch("option_groups","id=eq."+gid,{name,required:req,min_select:min,max_select:max,free_select:free,active:$("#g-act").checked}),"Grupo salvo")){dlg().close();extrasView()}else $("#gsave").disabled=false}},"Salvar regras"));
  modal("Editar grupo",body,foot,g.name);if(g.max_select>=99)$("#g-max").disabled=true}
+// ---- LOJA (aberta/fechada, tempo de preparo, mensagem, pedido minimo, WhatsApp) ----
+async function storeView(){
+ const m=$("#main");if(!m)return;
+ try{
+  const[[cfg],[stn]]=await Promise.all([get("store_settings","store_id=eq."+ST.id+"&select=*"),get("stores","id=eq."+ST.id+"&select=is_open")]);
+  ST.is_open=stn.is_open;const C=cfg||{};
+  const save=(obj,msg)=>run(()=>patch("store_settings","store_id=eq."+ST.id,obj),msg);
+  const fld=(id,l,inp,hint)=>h("div",{class:"fld"},h("label",{for:id},l),inp,hint&&h("div",{class:"muted"},hint));
+  const prep=h("input",{id:"st-prep",type:"number",inputmode:"numeric",min:"0",max:"240",value:C.prep_time_min==null?30:C.prep_time_min});
+  const savePrep=async()=>{const v=parseInt(prep.value,10);if(!(v>=0&&v<=240))return toast("Informe de 0 a 240 minutos");await save({prep_time_min:v},"Tempo de preparo salvo: "+v+" min")};
+  const msg=h("textarea",{id:"st-msg",rows:"2",maxlength:"160"},C.banner_message||"");
+  const minp=h("input",{id:"st-min",inputmode:"decimal",value:c2in(C.min_order_cents||0)});
+  const wa=h("input",{id:"st-wa",inputmode:"numeric",placeholder:"5524999999999",value:C.whatsapp||""});
+  m.replaceChildren(h("h2",{style:"margin-bottom:12px"},"Loja"),
+   h("div",{class:"card"},h("div",{class:"row wrap"},h("div",{class:"grow"},h("b",null,ST.is_open?"Loja aberta":"Loja fechada"),h("div",{class:"muted"},ST.is_open?"Os clientes podem fazer pedidos.":"O cardápio mostra “Fechado” e não aceita pedidos.")),
+    h("button",{class:"btn "+(ST.is_open?"danger":"pri"),onclick:()=>run(async()=>{const[r]=await patch("stores","id=eq."+ST.id,{is_open:!ST.is_open});ST.is_open=r.is_open;shell();storeView()},ST.is_open?"Loja fechada":"Loja aberta")},ST.is_open?"Fechar a loja":"Abrir a loja"))),
+   h("div",{class:"card"},h("b",null,"Tempo de preparo"),h("div",{class:"muted"},"Aparece para o cliente como “preparo médio de X min”. Mude sempre que o movimento mudar."),
+    h("div",{class:"row wrap",style:"justify-content:flex-start;margin:10px 0"},...[15,20,30,40,50,60].map(n=>h("button",{class:"btn",onclick:()=>{prep.value=n;savePrep()}},n+" min"))),
+    fld("st-prep","Ou digite os minutos",prep),h("button",{class:"btn pri",onclick:savePrep},"Salvar tempo")),
+   h("div",{class:"card"},h("b",null,"Mensagem no topo do cardápio"),fld("st-msg","Texto curto (opcional)",msg),h("button",{class:"btn pri",onclick:()=>save({banner_message:msg.value.trim()||null},"Mensagem salva")},"Salvar mensagem")),
+   h("div",{class:"card"},h("b",null,"Pedido mínimo"),fld("st-min","Valor (R$)",minp,"Use 0,00 para não ter mínimo."),h("button",{class:"btn pri",onclick:()=>{const c=brl2c(minp.value);if(!(c>=0))return toast("Valor inválido");save({min_order_cents:c},"Pedido mínimo salvo")}},"Salvar pedido mínimo")),
+   h("div",{class:"card"},h("b",null,"WhatsApp da loja"),fld("st-wa","Número com DDI e DDD",wa,"Exemplo: 5524999999999. Usado no botão de enviar comprovante."),h("button",{class:"btn pri",onclick:()=>{const d=wa.value.replace(/\D/g,"");if(d&&!(d.length>=12&&d.length<=13))return toast("Use DDI + DDD + número, por exemplo 5524999999999");save({whatsapp:d||null},"WhatsApp salvo")}},"Salvar WhatsApp")))
+ }catch(e){fail(e)}}
 // ---- inicio ----
 (async()=>{try{S=JSON.parse(localStorage.getItem("vellut-adm"))}catch(e){S=null}
  if(S){try{await boot();return start()}catch(e){S=null;saveS();return loginView(e.message)}}loginView()})();
