@@ -312,7 +312,9 @@ function start(){tab="orders";shell();view();clearInterval(poll);known=null;poll
 function view(quiet){({orders:ordersView,avail:availView,products:productsView,extras:extrasView,zones:zonesView,store:storeView})[tab](quiet)}
 // ---- PEDIDOS (cartões no estilo do Pratô) ----
 let OF="active",live=false;
-const G={wait:["Aguardando PIX",o=>o.order_status==="awaiting_payment"],active:["Em andamento",o=>["received","confirmed","preparing","ready","out_for_delivery"].includes(o.order_status)],done:["Concluídos",o=>o.order_status==="delivered"],canc:["Cancelados",o=>o.order_status==="cancelled"]};
+// Finalizados (concluídos, cancelados) e PIX não pago só ficam na tela por 24 h; continuam guardados no banco.
+const H24=o=>Date.now()-new Date(o.created_at)<864e5;
+const G={wait:["Aguardando PIX",o=>o.order_status==="awaiting_payment"&&H24(o)],active:["Em andamento",o=>["received","confirmed","preparing","ready","out_for_delivery"].includes(o.order_status)],done:["Concluídos",o=>o.order_status==="delivered"&&H24(o)],canc:["Cancelados",o=>o.order_status==="cancelled"&&H24(o)]};
 const RANK={received:0,confirmed:1,preparing:2,ready:3,out_for_delivery:4,awaiting_payment:0,delivered:5,cancelled:6};
 function badges(all){const n=all.filter(o=>o.order_status==="received").length,b=$("#bdgPed"),m=$("#bdgPedM");if(b){b.textContent=n;b.classList.toggle("hide",!n)}if(m){m.textContent=n+(n===1?" novo":" novos");m.classList.toggle("hide",!n)}
  const fresh=all.filter(o=>o.order_status==="received").map(o=>o.id);if(known&&fresh.some(i=>!known.includes(i))){beep();toast("Novo pedido recebido")}known=fresh}
@@ -344,7 +346,7 @@ function orderCard(o,its,ops){
   h("div",{class:"mesa-f"},h("span",null,h("small",{class:"mute"},"Total · "+(PM[o.payment_method]||"")),h("br"),h("b",null,money(o.total_cents))),deliv&&o.address_neighborhood&&h("span",{class:"tag"},o.address_neighborhood)))}
 async function ordersView(quiet){
  const m=$("#main");if(!m)return;
- const top=()=>h("div",{class:"cab"},h("div",null,h("h1",null,"Pedidos"),h("p",null,"Os pedidos do cardápio chegam aqui na hora. Avance o status de cada um até a entrega.")),
+ const top=()=>h("div",{class:"cab"},h("div",null,h("h1",null,"Pedidos"),h("p",null,"Os pedidos do cardápio chegam aqui na hora. Concluídos e cancelados ficam visíveis por 24 horas.")),
   h("div",{class:"ped-top"},h("span",{class:"aovivo"+(live?" on":"")},live?"Ao vivo":"Conectando…"),sw({checked:sound,onchange:e=>{sound=e.target.checked}},"Som de novo pedido"),h("button",{class:"btn sm",onclick:()=>ordersView()},"Atualizar")));
  if(!quiet&&!m.children.length)m.replaceChildren(top(),h("div",{class:"vazio"},"Carregando pedidos…"));
  try{
@@ -357,7 +359,7 @@ async function ordersView(quiet){
   m.replaceChildren(top(),
    h("div",{class:"kpis"},h("div",null,h("small",null,"Pedidos hoje"),h("b",null,td.length)),h("div",null,h("small",null,"Vendas hoje"),h("b",null,money(sum))),h("div",null,h("small",null,"Ticket médio"),h("b",null,money(td.length?Math.round(sum/td.length):0))),h("div",null,h("small",null,"Aguardando PIX"),h("b",null,all.filter(G.wait[1]).length))),
    h("div",{class:"seg",role:"group","aria-label":"Filtrar pedidos"},...Object.entries(G).map(([k,[l,f]])=>h("button",{"aria-pressed":OF===k,onclick:()=>{OF=k;ordersView()}},l,h("span",null,all.filter(f).length)))),
-   list.length?h("div",{class:"mesas"},...list.map(o=>orderCard(o,it.filter(i=>i.order_id===o.id),ops))):h("div",{class:"vazio"},OF==="active"?"Nenhum pedido em andamento agora. Quando um cliente pedir pelo cardápio, ele aparece aqui.":"Nenhum pedido aqui."))
+   list.length?h("div",{class:"mesas"},...list.map(o=>orderCard(o,it.filter(i=>i.order_id===o.id),ops))):h("div",{class:"vazio"},OF==="active"?"Nenhum pedido em andamento agora. Quando um cliente pedir pelo cardápio, ele aparece aqui.":"Nenhum pedido aqui nas últimas 24 horas."))
  }catch(e){live=false;const a=m.querySelector(".aovivo");if(a){a.classList.remove("on");a.textContent="Sem conexão"}if(!quiet)fail(e)}}
 // ---- DISPONIBILIDADE (operação) ----
 let HQ="";
