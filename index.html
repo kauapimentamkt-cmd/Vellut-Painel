@@ -182,10 +182,39 @@ dialog#dlg::backdrop{background:rgb(20 2 17/.5)}
 .dv-c form{display:grid;gap:10px;text-align:left}
 .dv-c .cancel{background:none;border:0;color:var(--mute);margin-top:10px;width:100%;font-weight:600;min-height:40px}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--plum);color:#fff;padding:12px 18px;border-radius:12px;z-index:80;box-shadow:0 10px 30px rgb(0 0 0/.25);font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}#toast.on{opacity:1}
+
+/* ---------- nota (impressora térmica 80 mm, igual ao Pratô) ---------- */
+.recibo{background:#fff;color:#111;font:12.5px/1.5 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;width:80mm;max-width:100%;padding:7mm 5mm 6mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.recibo .rc{text-align:center}
+.recibo .logo{display:block;width:30mm;height:auto;margin:0 auto 2.5mm;filter:brightness(0)}
+.recibo .nm{font:800 18px/1.15 Inter,system-ui,sans-serif;letter-spacing:-.01em;margin:0}
+.recibo .dd{font-size:10.5px;color:#333;margin-top:1.5mm;line-height:1.45}
+.recibo .faixa{display:block;background:#111;color:#fff;text-align:center;font:700 12.5px/1 Inter,system-ui,sans-serif;letter-spacing:.16em;padding:2.4mm 2mm;margin:4mm 0 3mm;border-radius:1.5mm;border:0}
+.recibo .meta{display:grid;grid-template-columns:1fr 1fr;gap:1.2mm 3mm;font-size:10.5px}
+.recibo .meta span{display:block;color:#555;font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+.recibo hr{border:0;border-top:1px dashed #111;margin:3.2mm 0}
+.recibo .cabit{font-size:9px;letter-spacing:.1em;color:#555;text-transform:uppercase;margin-bottom:1mm}
+.recibo .ln{display:flex;justify-content:space-between;gap:3mm}.recibo .ln span:last-child{white-space:nowrap}
+.recibo .it{padding:1.3mm 0;border-bottom:1px dotted #bbb}.recibo .it:last-of-type{border-bottom:0}
+.recibo .it small{display:block;color:#555;font-size:10px}
+.recibo .soma .ln{margin:.8mm 0}
+.recibo .tot{display:flex;justify-content:space-between;align-items:baseline;border:2px solid #111;border-radius:2mm;padding:2.4mm 3mm;margin:3mm 0 2mm;font:800 18px/1.1 Inter,system-ui,sans-serif}
+.recibo .tot span:first-child{font-size:12px;letter-spacing:.14em}
+.recibo .pp{font-size:11px;background:#f1f1f1;border-radius:1.5mm;padding:1.6mm;margin:2mm 0}
+.recibo .ent{font-size:11.5px;line-height:1.45}
+.recibo .peq{font-size:10px;color:#444}
+.recibo .obg{font:700 14px/1.3 Inter,system-ui,sans-serif;margin:3.5mm 0 1mm}
+#impressao{display:none}
+@media print{
+ @page{size:80mm auto;margin:0}
+ body *{visibility:hidden!important}
+ #impressao,#impressao *{visibility:visible!important}
+ #impressao{display:block!important;position:absolute;left:0;top:0}
+}
 </style>
 </head>
 <body>
-<div id="app"></div><dialog id="dlg"></dialog><div id="toast" role="status" aria-live="polite"></div>
+<div id="app"></div><div id="impressao" aria-hidden="true"></div><dialog id="dlg"></dialog><div id="toast" role="status" aria-live="polite"></div>
 <script>
 const SB={url:"https://rblbcfqtcsscggsngpen.supabase.co",key:"sb_publishable_hdk52XyLQHRdF-1lCL0TJw_JDH_ln9p"};
 const CARDAPIO_URL="https://kauapimentamkt-cmd.github.io/vellut-cardapio/";
@@ -334,7 +363,7 @@ function orderCard(o,its,ops){
     h("div",{class:"pgto"},(PM[o.payment_method]||o.payment_method)+troco+" ",h("span",{class:"chip "+(PSC[o.payment_status]||"")},PS[o.payment_status]||o.payment_status)),
     o.notes&&h("div",{class:"obs"},"“"+o.notes+"”")),
    its.length?h("ul",null,...its.map(i=>{const op=ops.filter(p=>p.order_item_id===i.id);return h("li",null,h("span",null,i.quantity+"× "+i.product_name,op.length?h("small",null,op.map(p=>p.option_name+(p.quantity>1?" ×"+p.quantity:"")).join(", ")):null),h("span",null,money(i.line_total_cents)))})):null,
-   h("div",{class:"tots"},h("span",null,"Subtotal "+money(o.subtotal_cents)),deliv&&h("span",null,"Entrega "+(o.delivery_fee_cents?money(o.delivery_fee_cents):"grátis")),o.discount_cents>0&&h("span",null,"Desconto "+money(o.discount_cents))),
+   h("div",{class:"tots"},h("span",null,"Subtotal "+money(o.subtotal_cents)),deliv&&h("span",null,"Entrega "+(o.delivery_fee_cents?money(o.delivery_fee_cents):"grátis")),o.discount_cents>0&&h("span",null,"Desconto "+money(o.discount_cents)),o.pix_fee_cents>0&&h("span",null,"Taxa PIX "+money(o.pix_fee_cents))),
    pixWait&&h("div",{class:"alerta"},"Confira no app do banco se entrou exatamente "+money(o.total_cents)+" antes de confirmar."),
    o.payment_method==="pix"&&["paid","refunded"].includes(o.payment_status)&&o.order_status==="cancelled"&&h("div",{class:"alerta ruim"},"PIX já pago neste pedido cancelado: faça o estorno no banco."),
    !(final&&!cash)&&h("div",{class:"acoes"},
@@ -343,7 +372,29 @@ function orderCard(o,its,ops){
     !pixWait&&n&&h("button",{class:"btn sm"+(o.order_status==="received"?" pri":""),onclick:()=>act(()=>patch("orders","id=eq."+o.id,{order_status:n[0]}),OS[n[0]])},n[1]),
     cash&&!final&&["cash","debit_card","credit_card"].map(m=>h("button",{class:"btn sm",onclick:()=>act(()=>rpc("mark_cash_collected",{p_order_id:o.id,p_method:m}),"Recebimento registrado")},"Recebido: "+PM[m])),
     !pixWait&&!final&&h("button",{class:"btn sm danger",onclick:()=>confirm("Cancelar este pedido?")&&act(()=>patch("orders","id=eq."+o.id,{order_status:"cancelled"}),"Pedido cancelado")},"Cancelar"))),
-  h("div",{class:"mesa-f"},h("span",null,h("small",{class:"mute"},"Total · "+(PM[o.payment_method]||"")),h("br"),h("b",null,money(o.total_cents))),deliv&&o.address_neighborhood&&h("span",{class:"tag"},o.address_neighborhood)))}
+  h("div",{class:"mesa-f"},h("span",null,h("small",{class:"mute"},"Total · "+(PM[o.payment_method]||"")),h("br"),h("b",null,money(o.total_cents))),h("button",{class:"btn sm",onclick:()=>imprimeNota(o,its,ops)},"🧾 Imprimir nota")))}
+// ---- NOTA do pedido (impressora térmica 80 mm) ----
+let CFG=null;
+const esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+async function imprimeNota(o,its,ops){
+ if(!CFG){try{[CFG]=await get("store_settings","store_id=eq."+ST.id+"&select=address,whatsapp")}catch(e){}CFG=CFG||{}}
+ const q=new Date(o.created_at),deliv=o.order_type==="delivery",qt=its.reduce((s,i)=>s+i.quantity,0);
+ const pago=["paid","collected"].includes(o.payment_status),fee=o.pix_fee_cents||0;
+ const dd=[CFG.address,CFG.whatsapp&&"WhatsApp "+fmtTel(CFG.whatsapp)].filter(Boolean).map(esc).join("<br>");
+ $("#impressao").innerHTML=`<div class="recibo"><div class="rc"><img class="logo" src="${LOGO}" alt="">${dd?`<div class="dd">${dd}</div>`:""}</div>
+  <div class="faixa">${deliv?"ENTREGA":"RETIRADA"} · Nº ${o.order_number}</div>
+  <div class="meta"><div><span>Pedido feito</span><b>${q.toLocaleDateString("pt-BR")} ${hora(o.created_at)}</b></div><div><span>Itens</span><b>${qt}</b></div></div><hr>
+  <div class="ent"><div class="cabit">Cliente</div><div style="font-weight:700;font-size:13px">${esc(o.customer_name)}</div><div>${esc(fmtTel(o.customer_phone))}</div>
+  ${deliv?`<div class="cabit" style="margin-top:2mm">Entregar em</div>${esc(o.address_street+", "+o.address_number+(o.address_complement?" ("+o.address_complement+")":"")+" · "+o.address_neighborhood)}${o.address_reference?`<br><span class="peq">Ref.: ${esc(o.address_reference)}</span>`:""}`:""}</div><hr>
+  <div class="ln cabit"><span>Item</span><span>Valor</span></div>
+  ${its.map(i=>{const op=ops.filter(p=>p.order_item_id===i.id);return `<div class="it"><div class="ln"><span><b>${i.quantity}×</b> ${esc(i.product_name)}</span><span>${money(i.line_total_cents)}</span></div>${op.length?`<small>${esc(op.map(p=>p.option_name+(p.quantity>1?" ×"+p.quantity:"")).join(", "))}</small>`:""}</div>`}).join("")}
+  ${o.notes?`<div class="pp">Obs.: ${esc(o.notes)}</div>`:""}<hr>
+  <div class="soma"><div class="ln"><span>Subtotal</span><span>${money(o.subtotal_cents)}</span></div>${deliv?`<div class="ln"><span>Entrega</span><span>${o.delivery_fee_cents?money(o.delivery_fee_cents):"Grátis"}</span></div>`:""}${o.discount_cents>0?`<div class="ln"><span>Desconto</span><span>− ${money(o.discount_cents)}</span></div>`:""}${fee?`<div class="ln"><span>Taxa do PIX</span><span>${money(fee)}</span></div>`:""}</div>
+  <div class="tot"><span>TOTAL</span><span>${money(o.total_cents)}</span></div>
+  <div class="ln"><span>Pagamento</span><span><b>${esc(PM[o.payment_method]||o.payment_method)}${pago?" · PAGO":o.payment_method==="pix"?" · a confirmar":" · receber na entrega"}</b></span></div>
+  ${o.change_for_cents?`<div class="ln"><span>Troco para</span><span>${money(o.change_for_cents)}</span></div><div class="ln"><span>Levar de troco</span><span><b>${money(o.change_for_cents-o.total_cents)}</b></span></div>`:""}
+  <div class="rc"><p class="obg">Obrigado pelo pedido!</p><div class="peq">Documento sem valor fiscal.</div></div></div>`;
+ const im=$("#impressao img"),go=()=>setTimeout(()=>window.print(),60);if(im&&!im.complete){im.onload=im.onerror=go}else go()}
 async function ordersView(quiet){
  const m=$("#main");if(!m)return;
  const top=()=>h("div",{class:"cab"},h("div",null,h("h1",null,"Pedidos"),h("p",null,"Os pedidos do cardápio chegam aqui na hora. Concluídos e cancelados ficam visíveis por 24 horas.")),
