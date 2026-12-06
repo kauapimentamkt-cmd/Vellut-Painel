@@ -163,6 +163,20 @@ textarea{resize:vertical}
 .pre{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}.pre button{min-height:38px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:#fff;font-weight:600}
 .pre button[aria-pressed=true]{background:var(--plum);color:#fff;border-color:var(--plum)}
 
+/* ---------- resumo do mês ---------- */
+.mes-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mes-nav b{min-width:150px;text-align:center;font-size:15px}.mes-nav .btn.sm[aria-label]{width:40px;padding:0;font-size:20px;line-height:1}
+.kpi-s{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}.kpi-s.sobe{color:var(--ok);font-weight:600}.kpi-s.desce{color:var(--err);font-weight:600}
+.barras{display:flex;align-items:flex-end;gap:3px;height:170px;margin-top:14px;padding-bottom:18px}
+.bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+.bar i{display:block;background:var(--ac);border-radius:4px 4px 0 0;opacity:.85}.bar.hoje i{background:var(--plum)}.bar:hover i{opacity:1}
+.bar small{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--mute)}
+.ln-lista{margin-top:10px;display:grid;gap:2px}.ln-lista hr{border:0;border-top:1px solid var(--line);margin:6px 0;width:100%}
+.ln-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:5px 0;font-size:14.5px}.ln-r>span:nth-child(2){font-weight:700;font-variant-numeric:tabular-nums}
+.mini{display:block;grid-column:1/-1;height:5px;border-radius:99px;background:var(--rose);min-width:4px}
+.rank{margin-top:10px}.rk{display:grid;grid-template-columns:28px minmax(0,1fr) 60px 100px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px;font-variant-numeric:tabular-nums}
+.rk>span:nth-child(3),.rk>span:nth-child(4){text-align:right}.rk>span:nth-child(3){font-weight:700}.rk b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:4px}
+.rk.cab-rk{border-top:0;font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding-top:0}
+@media(max-width:600px){.rk{grid-template-columns:22px minmax(0,1fr) 44px 84px;gap:8px}.barras{gap:2px;height:140px}}
 /* ---------- gaveta lateral (editar) ---------- */
 dialog#dlg{border:0;padding:0;background:var(--bg);color:var(--ink);margin:0 0 0 auto;width:min(620px,100%);max-width:100%;height:100dvh;max-height:100dvh;box-shadow:-10px 0 30px rgb(0 0 0/.2);overscroll-behavior:contain}
 dialog#dlg[open]{display:flex;flex-direction:column;animation:gav .22s ease}
@@ -270,8 +284,8 @@ function demoStart(){
   orders:[O(5,"Maria Souza","5524999998888","delivery","pix","pending","awaiting_payment",2200,500,2,{}),O(4,"João Lima","5524999990000","pickup","cash","cash_on_delivery","received",3800,0,6,{change_for_cents:5000,notes:"Sem granola"}),O(3,"Ana Costa","5524988887777","delivery","pix","paid","preparing",1600,800,25,{}),O(2,"Pedro Alves","5524977776666","pickup","debit_card","collected","delivered",2200,0,90,{}),O(1,"Carla Dias","5524966665555","delivery","cash","cash_on_delivery","cancelled",3800,700,120,{})],
   order_items:[{id:"i5",order_id:"o5",product_name:"Açaí 500 ml",quantity:1,line_total_cents:2200},{id:"i4",order_id:"o4",product_name:"Combo duplo",quantity:1,line_total_cents:3800},{id:"i3",order_id:"o3",product_name:"Açaí 300 ml",quantity:1,line_total_cents:1600},{id:"i2",order_id:"o2",product_name:"Açaí 500 ml",quantity:1,line_total_cents:2200},{id:"i1",order_id:"o1",product_name:"Combo duplo",quantity:1,line_total_cents:3800}],
   order_item_options:[{id:"x1",order_item_id:"i5",group_name:"Cremes",option_name:"Creme de ninho",quantity:1},{id:"x2",order_item_id:"i5",group_name:"Complementos",option_name:"Granola",quantity:1}]};
- const parseQ=q=>{const f=[];let ord=null,lim=null;for(const[k,v]of new URLSearchParams(q)){if(k==="select")continue;if(k==="order"){ord=v;continue}if(k==="limit"){lim=+v;continue}const m=v.match(/^(eq|in)\.(.*)$/);if(m)f.push([k,m[1],m[1]==="in"?m[2].replace(/^\(|\)$/g,"").split(","):m[2]])}return{f,ord,lim}};
- const match=(r,f)=>f.every(([k,op,v])=>op==="eq"?String(r[k])===v:v.includes(String(r[k])));
+ const parseQ=q=>{const f=[];let ord=null,lim=null;for(const[k,v]of new URLSearchParams(q)){if(k==="select")continue;if(k==="order"){ord=v;continue}if(k==="limit"){lim=+v;continue}if(k==="offset"){f.off=+v;continue}const m=v.match(/^(eq|in|gte|lt)\.(.*)$/);if(m)f.push([k,m[1],m[1]==="in"?m[2].replace(/^\(|\)$/g,"").split(","):m[2]])}return{f,ord,lim,off:f.off}};
+ const match=(r,f)=>f.every(([k,op,v])=>op==="eq"?String(r[k])===v:op==="gte"?String(r[k])>=v:op==="lt"?String(r[k])<v:v.includes(String(r[k])));
  window.fetch=async(url,o={})=>{url=String(url);const J=(x,s=200)=>({ok:s<300,status:s,text:async()=>x===null?"":JSON.stringify(x),json:async()=>x});const b=o.body&&typeof o.body==="string"?JSON.parse(o.body):o.body;
   if(url.includes("/auth/v1/token"))return b&&b.password?J({access_token:"demo",refresh_token:"demo",user:{id:"U1",email:"demo@vellut"}}):J({msg:"Senha"},400);
   let m=url.match(/\/rest\/v1\/rpc\/(\w+)/);if(m){const od=DB.orders.find(x=>x.id===b.p_order_id),n=m[1];
@@ -279,13 +293,17 @@ function demoStart(){
    else if(n==="set_store_open"){DB.stores[0].is_open=b.p_open;return J(b.p_open)}else if(n==="mark_cash_collected")od.payment_status="collected";else if(n==="set_product_available")DB.products.find(p=>p.id===b.p_product_id).available=b.p_available;return J(null,204)}
   m=url.match(/\/rest\/v1\/(\w+)(?:\?(.*))?$/);
   if(m){const t=m[1],q=parseQ(m[2]||""),meth=o.method||"GET";
-   if(meth==="GET"){let r=DB[t].filter(x=>match(x,q.f));if(q.ord){const s=q.ord.split(",")[0],c=s.split(".")[0],d=s.endsWith(".desc");r=[...r].sort((a,b)=>(a[c]>b[c]?1:a[c]<b[c]?-1:0)*(d?-1:1))}if(q.lim)r=r.slice(0,q.lim);return J(r)}
+   if(meth==="GET"){let r=DB[t].filter(x=>match(x,q.f));if(q.ord){const s=q.ord.split(",")[0],c=s.split(".")[0],d=s.endsWith(".desc");r=[...r].sort((a,b)=>(a[c]>b[c]?1:a[c]<b[c]?-1:0)*(d?-1:1))}if(q.off)r=r.slice(q.off);if(q.lim)r=r.slice(0,q.lim);return J(r)}
    if(meth==="POST"){const rows=b.map(x=>({id:t+Math.random().toString(36).slice(2,7),...x}));DB[t].push(...rows);return J(rows,201)}
    if(meth==="PATCH"){const r=DB[t].filter(x=>match(x,q.f));r.forEach(x=>Object.assign(x,b));return J(r)}
    if(meth==="DELETE"){if(t==="categories"&&DB.products.some(p=>q.f.some(([k,,v])=>k==="id"&&p.category_id===v)))return J({message:"Esta categoria ainda tem produtos."},409);DB[t]=DB[t].filter(x=>!match(x,q.f));return J(null,204)}}
   m=url.match(/\/storage\/v1\/object\/product-images\/(.+)$/);
   if(m){if(o.method==="POST")DEMO_IMG[m[1]]=URL.createObjectURL(o.body);else delete DEMO_IMG[m[1]];return J({Key:"ok"})}
   return J({message:"não encontrado"},404)};
+ {const nm=["Açaí 500 ml","Açaí 300 ml","Combo duplo"],pr=[2200,1600,3800],hoje=new Date().getDate();let n=100;
+  for(let d=1;d<hoje;d++)for(let k=0;k<(d*7)%5+1;k++){const p=(d+k)%3,q=1+((d+k)%2),pm=["pix","cash","debit_card","credit_card"][(d+k)%4],dl=(d+k)%3?"delivery":"pickup",fee=dl==="delivery"?600:0,id="om"+n,dt=new Date();dt.setDate(d);dt.setHours(15+k%6,10);
+   DB.orders.push({id,store_id:"S",order_number:n,customer_name:"Cliente "+n,order_type:dl,payment_method:pm,payment_status:pm==="pix"?"paid":"collected",order_status:"delivered",subtotal_cents:pr[p]*q,delivery_fee_cents:fee,discount_cents:0,pix_fee_cents:pm==="pix"?99:0,total_cents:pr[p]*q+fee+(pm==="pix"?99:0),created_at:dt.toISOString()});
+   DB.order_items.push({id:"im"+n,order_id:id,product_name:nm[p],quantity:q,line_total_cents:pr[p]*q});n++}}
  DEMO=true;demoLock=false;S={token:"demo",refresh:"demo",uid:"U1",email:"demo@vellut"}}
 // ---- tela de login (igual ao Pratô: lado com a marca + formulário) ----
 function loginView(msg){
@@ -299,8 +317,8 @@ function loginView(msg){
    h("button",{class:"btn pri",style:"width:100%;margin-top:18px;min-height:48px",id:"lgo",type:"submit"},"Entrar"),
    h("button",{class:"trocar",type:"button",onclick:async()=>{demoStart();await boot();start()}},"Ver demonstração (dados fictícios)"))))}
 // ---- estrutura: barra lateral (Operação + Área do responsável com cadeado) ----
-const TABS={orders:"Pedidos",avail:"Disponibilidade",products:"Produtos",extras:"Complementos",zones:"Entregas",store:"Loja"};
-const GEST=["products","extras","zones","store"];
+const TABS={orders:"Pedidos",avail:"Disponibilidade",month:"Resumo do mês",products:"Produtos",extras:"Complementos",zones:"Entregas",store:"Loja"};
+const GEST=["month","products","extras","zones","store"];
 const lockKey=()=>"vellut:trava:"+(S&&S.uid);
 const locked=()=>{if(DEMO)return demoLock;try{return localStorage.getItem(lockKey())==="1"}catch(e){return false}};
 function setLock(v){if(DEMO)demoLock=v;else try{v?localStorage.setItem(lockKey(),"1"):localStorage.removeItem(lockKey())}catch(e){}lockRender()}
@@ -342,7 +360,7 @@ function go(k){
 function unlockView(k){
  const close=()=>ov.remove();
  const ov=h("div",{class:"dv",onclick:e=>{if(e.target===ov)close()}},h("div",{class:"dv-c",role:"dialog","aria-modal":"true","aria-labelledby":"dvT"},
-  h("div",{class:"dv-ic"},svgEl(LOCK,22,"")),h("h2",{id:"dvT"},"Área do responsável"),h("p",null,"Confirme a senha para alterar produtos, complementos, entregas e a loja."),
+  h("div",{class:"dv-ic"},svgEl(LOCK,22,"")),h("h2",{id:"dvT"},"Área do responsável"),h("p",null,"Confirme a senha para ver o resumo do mês e alterar produtos, complementos, entregas e a loja."),
   h("form",{onsubmit:async e=>{e.preventDefault();const b=$("#dvB"),m=$("#dvM");m.textContent="";b.disabled=true;
     try{const j=await passwordLogin(S.email,$("#dvP").value);if(j.user.id!==S.uid)throw new Error("Use a mesma conta que está conectada.");if(!DEMO){S={...S,token:j.access_token,refresh:j.refresh_token};saveS()}setLock(false);close();toast("Área do responsável liberada");go(k)}
     catch(er){m.textContent=er.message==="E-mail ou senha incorretos."?"Senha incorreta.":er.message||"Não foi possível confirmar.";b.disabled=false;$("#dvP").select()}}},
@@ -350,7 +368,7 @@ function unlockView(k){
   h("button",{class:"cancel",type:"button",onclick:close},"Cancelar")));
  document.body.append(ov);const esc=e=>{if(e.key==="Escape"){close();document.removeEventListener("keydown",esc)}};document.addEventListener("keydown",esc);setTimeout(()=>$("#dvP").focus(),50)}
 function start(){tab="orders";shell();view();clearInterval(poll);known=null;poll=setInterval(()=>{if(dlg().open)return;if(tab==="orders")ordersView(true);else badgeCheck()},8000)}
-function view(quiet){({orders:ordersView,avail:availView,products:productsView,extras:extrasView,zones:zonesView,store:storeView})[tab](quiet)}
+function view(quiet){({orders:ordersView,avail:availView,month:monthView,products:productsView,extras:extrasView,zones:zonesView,store:storeView})[tab](quiet)}
 // ---- PEDIDOS (cartões no estilo do Pratô) ----
 let OF="active",live=false;
 // Finalizados (concluídos, cancelados) e PIX não pago só ficam na tela por 24 h; continuam guardados no banco.
@@ -553,6 +571,60 @@ async function storeView(){
     h("div",{class:"box"},h("h2",null,"Pedido mínimo"),fld("st-min","Valor",h("div",{class:"rs"},minp),"Use 0,00 para não ter mínimo."),bar("Salvar",()=>{const c=brl2c(minp.value);if(!(c>=0))return toast("Valor inválido");save({min_order_cents:c},"Pedido mínimo salvo")})),
     h("div",{class:"box"},h("h2",null,"WhatsApp da loja"),fld("st-wa","Número com DDI e DDD",wa,"Ex.: 5524999999999. Usado no botão de enviar comprovante."),bar("Salvar",()=>{const d=wa.value.replace(/\D/g,"");if(d&&!(d.length>=12&&d.length<=13))return toast("Use DDI + DDD + número, por exemplo 5524999999999");save({whatsapp:d||null},"WhatsApp salvo")}))))
  }catch(e){fail(e)}}
+// ---- MÊS (faturamento, pedidos e unidades vendidas no mês) ----
+// Conta como venda: pedido que não foi cancelado, não ficou esperando PIX e cujo pagamento não falhou/expirou/foi estornado.
+let MM=null;const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const vendaOk=o=>!["cancelled","awaiting_payment"].includes(o.order_status)&&!["failed","expired","refunded","cancelled"].includes(o.payment_status);
+async function ordersRange(a,b,cols){const out=[],step=1000;for(let off=0;;off+=step){const r=await get("orders","store_id=eq."+ST.id+"&created_at=gte."+encodeURIComponent(a.toISOString())+"&created_at=lt."+encodeURIComponent(b.toISOString())+"&order=created_at.asc&limit="+step+"&offset="+off+"&select="+cols);out.push(...r);if(r.length<step)return out}}
+async function itemsOf(ids){const out=[];for(let i=0;i<ids.length;i+=60){const p=ids.slice(i,i+60);out.push(...await get("order_items","order_id=in.("+p.join(",")+")&select=order_id,product_name,quantity,line_total_cents"))}return out}
+const pct=(a,b)=>!b?null:Math.round((a-b)/b*100);
+async function monthView(){
+ const m=$("#main");if(!m)return;const now=new Date();if(!MM)MM={y:now.getFullYear(),m:now.getMonth()};
+ const ini=new Date(MM.y,MM.m,1),fim=new Date(MM.y,MM.m+1,1),pIni=new Date(MM.y,MM.m-1,1),atual=MM.y===now.getFullYear()&&MM.m===now.getMonth(),futuro=ini>now;
+ const nome=MESES[MM.m]+" de "+MM.y,mv=d=>{MM={y:new Date(MM.y,MM.m+d,1).getFullYear(),m:new Date(MM.y,MM.m+d,1).getMonth()};monthView()};
+ const cab=(extra)=>h("div",{class:"cab"},h("div",null,h("h1",null,"Resumo do mês"),h("p",null,"Faturamento, pedidos e unidades vendidas. Cancelados e PIX não pagos não entram na conta.")),
+  h("div",{class:"mes-nav"},h("button",{class:"btn sm","aria-label":"Mês anterior",onclick:()=>mv(-1)},"‹"),h("b",null,nome[0].toUpperCase()+nome.slice(1)),h("button",{class:"btn sm","aria-label":"Próximo mês",disabled:atual||futuro,onclick:()=>mv(1)},"›"),extra));
+ m.replaceChildren(cab(),h("div",{class:"vazio"},"Calculando o mês…"));
+ try{
+  const cols="id,order_number,created_at,customer_name,order_type,payment_method,payment_status,order_status,subtotal_cents,delivery_fee_cents,discount_cents,pix_fee_cents,total_cents";
+  const[todos,ant]=await Promise.all([ordersRange(ini,fim,cols),ordersRange(pIni,ini,"total_cents,order_status,payment_status")]);
+  const ok=todos.filter(vendaOk),its=ok.length?await itemsOf(ok.map(o=>o.id)):[];
+  if(tab!=="month")return;
+  const S_=(a,f)=>a.reduce((s,o)=>s+(f(o)||0),0);
+  const fat=S_(ok,o=>o.total_cents),un=S_(its,i=>i.quantity),n=ok.length,antOk=ant.filter(vendaOk),fatAnt=S_(antOk,o=>o.total_cents);
+  const recebido=S_(ok.filter(o=>["paid","collected","partially_refunded"].includes(o.payment_status)),o=>o.total_cents),aReceber=fat-recebido;
+  const canc=todos.filter(o=>o.order_status==="cancelled").length;
+  // dias decorridos para a média diária (mês atual: até hoje)
+  const dias=atual?now.getDate():new Date(MM.y,MM.m+1,0).getDate();
+  const delta=pct(fat,fatAnt),dTxt=delta==null?(fatAnt?"":"Sem vendas no mês anterior"):(delta>=0?"▲ ":"▼ ")+Math.abs(delta)+"% vs. mês anterior"+(atual?" inteiro":"");
+  const kpi=(l,v,s,cls)=>h("div",null,h("small",null,l),h("b",null,v),s&&h("span",{class:"kpi-s "+(cls||"")},s));
+  // por forma de pagamento
+  const porPag={};ok.forEach(o=>{const k=o.payment_method||"outro";(porPag[k]=porPag[k]||{n:0,v:0});porPag[k].n++;porPag[k].v+=o.total_cents});
+  // mais vendidos
+  const prod={};its.forEach(i=>{const k=i.product_name||"Produto";(prod[k]=prod[k]||{q:0,v:0});prod[k].q+=i.quantity||0;prod[k].v+=i.line_total_cents||0});
+  const top=Object.entries(prod).sort((a,b)=>b[1].q-a[1].q||b[1].v-a[1].v);
+  // por dia
+  const nd=new Date(MM.y,MM.m+1,0).getDate(),dia=Array.from({length:nd},()=>({v:0,n:0}));ok.forEach(o=>{const d=new Date(o.created_at).getDate()-1;dia[d].v+=o.total_cents;dia[d].n++});
+  const mx=Math.max(1,...dia.map(d=>d.v)),melhor=dia.reduce((b,d,i)=>d.v>dia[b].v?i:b,0);
+  const linha=(l,v,b)=>h("div",{class:"ln-r"},h("span",null,l),h("span",null,v),b);
+  const csv=()=>{const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"',r=[["Pedido","Data","Cliente","Tipo","Pagamento","Status do pagamento","Status do pedido","Subtotal","Entrega","Desconto","Taxa PIX","Total","Conta como venda"]];
+   todos.forEach(o=>r.push([o.order_number,new Date(o.created_at).toLocaleString("pt-BR"),o.customer_name,o.order_type==="delivery"?"Entrega":"Retirada",PM[o.payment_method]||o.payment_method,PS[o.payment_status]||o.payment_status,OS[o.order_status]||o.order_status,...[o.subtotal_cents,o.delivery_fee_cents,o.discount_cents,o.pix_fee_cents,o.total_cents].map(c=>c2in(c||0)),vendaOk(o)?"Sim":"Não"]));
+   const a=h("a",{href:URL.createObjectURL(new Blob(["﻿"+r.map(x=>x.map(q).join(";")).join("\n")],{type:"text/csv;charset=utf-8"})),download:"vellut-"+MM.y+"-"+String(MM.m+1).padStart(2,"0")+".csv"});document.body.append(a);a.click();a.remove()};
+  m.replaceChildren(...[cab(h("button",{class:"btn sm",disabled:!todos.length,onclick:csv},"Baixar planilha")),
+   h("div",{class:"kpis"},kpi("Faturamento",money(fat),dTxt,delta==null?"":delta>=0?"sobe":"desce"),kpi("Pedidos vendidos",n,canc?canc+(canc===1?" cancelado":" cancelados")+" no mês":""),kpi("Unidades vendidas",un,"itens no total"),kpi("Ticket médio",money(n?Math.round(fat/n):0),"média por dia "+money(Math.round(fat/Math.max(1,dias))))),
+   !n?h("div",{class:"vazio"},futuro?"Este mês ainda não começou.":"Nenhuma venda em "+nome+"."):[
+   h("div",{class:"box"},h("div",{class:"grp-row"},h("h2",null,"Vendas por dia"),dia[melhor].v>0&&h("span",{class:"muted"},"Melhor dia: "+(melhor+1)+" · "+money(dia[melhor].v))),
+    h("div",{class:"barras",role:"img","aria-label":"Faturamento por dia em "+nome},...dia.map((d,i)=>h("div",{class:"bar"+(atual&&i+1===now.getDate()?" hoje":""),title:"Dia "+(i+1)+": "+money(d.v)+" · "+d.n+(d.n===1?" pedido":" pedidos")},h("i",{style:"height:"+(d.v?Math.max(3,d.v/mx*100):0)+"%"}),h("small",null,(i===0||(i+1)%5===0)?i+1:""))))),
+   h("div",{class:"two",style:"gap:0 16px"},
+    h("div",{class:"box"},h("h2",null,"Dinheiro do mês"),h("div",{class:"ln-lista"},
+     linha("Recebido (PIX pago e entregas recebidas)",money(recebido)),aReceber>0&&linha("A receber na entrega",money(aReceber)),
+     h("hr"),linha("Produtos",money(S_(ok,o=>o.subtotal_cents))),linha("Taxas de entrega",money(S_(ok,o=>o.delivery_fee_cents))),S_(ok,o=>o.discount_cents)>0&&linha("Descontos","− "+money(S_(ok,o=>o.discount_cents))),S_(ok,o=>o.pix_fee_cents)>0&&linha("Taxa do PIX (repasse Asaas)",money(S_(ok,o=>o.pix_fee_cents))),
+     h("hr"),linha("Entregas",ok.filter(o=>o.order_type==="delivery").length+" pedidos"),linha("Retiradas",ok.filter(o=>o.order_type!=="delivery").length+" pedidos"))),
+    h("div",{class:"box"},h("h2",null,"Por forma de pagamento"),h("div",{class:"ln-lista"},...Object.entries(porPag).sort((a,b)=>b[1].v-a[1].v).map(([k,x])=>h("div",{class:"ln-r"},h("span",null,(PM[k]||k)+" ",h("small",{class:"muted"},x.n+(x.n===1?" pedido":" pedidos"))),h("span",null,money(x.v)),h("i",{class:"mini",style:"width:"+Math.round(x.v/fat*100)+"%"})))))),
+   h("div",{class:"box"},h("div",{class:"grp-row"},h("h2",null,"Mais vendidos"),h("span",{class:"muted"},un+" unidades")),
+    h("div",{class:"rank"},h("div",{class:"rk cab-rk"},h("span",null,"#"),h("span",null,"Produto"),h("span",null,"Unid."),h("span",null,"Valor")),...top.map(([nm,x],i)=>h("div",{class:"rk"},h("span",null,i+1),h("span",null,h("b",null,nm),h("i",{class:"mini",style:"width:"+Math.round(x.q/top[0][1].q*100)+"%"})),h("span",null,x.q),h("span",null,money(x.v)))))),
+   h("p",{class:"muted small",style:"text-align:center"},"Valores de pedidos feitos pelo cardápio em "+nome+". O total inclui taxas de entrega e do PIX.")]].flat())
+ }catch(e){m.replaceChildren(cab(),h("div",{class:"vazio"},"Não foi possível carregar o mês. "+(e&&e.message||"")))}}
 // ---- inicio ----
 (async()=>{try{S=JSON.parse(localStorage.getItem("vellut-adm"))}catch(e){S=null}
  if(S){try{await boot();return start()}catch(e){S=null;saveS();return loginView(e.message)}}loginView()})();
