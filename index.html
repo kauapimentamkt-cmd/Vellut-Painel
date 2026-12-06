@@ -276,7 +276,7 @@ function demoStart(){
   if(url.includes("/auth/v1/token"))return b&&b.password?J({access_token:"demo",refresh_token:"demo",user:{id:"U1",email:"demo@vellut"}}):J({msg:"Senha"},400);
   let m=url.match(/\/rest\/v1\/rpc\/(\w+)/);if(m){const od=DB.orders.find(x=>x.id===b.p_order_id),n=m[1];
    if(n==="confirm_manual_pix"){od.payment_status="paid";od.order_status="received"}else if(n==="cancel_unpaid_pix"){od.payment_status="cancelled";od.order_status="cancelled"}
-   else if(n==="mark_cash_collected")od.payment_status="collected";else if(n==="set_product_available")DB.products.find(p=>p.id===b.p_product_id).available=b.p_available;return J(null,204)}
+   else if(n==="set_store_open"){DB.stores[0].is_open=b.p_open;return J(b.p_open)}else if(n==="mark_cash_collected")od.payment_status="collected";else if(n==="set_product_available")DB.products.find(p=>p.id===b.p_product_id).available=b.p_available;return J(null,204)}
   m=url.match(/\/rest\/v1\/(\w+)(?:\?(.*))?$/);
   if(m){const t=m[1],q=parseQ(m[2]||""),meth=o.method||"GET";
    if(meth==="GET"){let r=DB[t].filter(x=>match(x,q.f));if(q.ord){const s=q.ord.split(",")[0],c=s.split(".")[0],d=s.endsWith(".desc");r=[...r].sort((a,b)=>(a[c]>b[c]?1:a[c]<b[c]?-1:0)*(d?-1:1))}if(q.lim)r=r.slice(0,q.lim);return J(r)}
@@ -324,8 +324,12 @@ function logout(){S=null;clearInterval(poll);if(DEMO){DEMO=false;window.fetch=re
 function setLoja(open){ST.is_open=open;const e=$("#sLoja");if(e){e.textContent=open?"Loja aberta":"Loja fechada";e.classList.toggle("on",open)}}
 // abrir/fechar a loja: confere no banco se mudou de verdade
 async function setOpen(v){
- const r=await patch("stores","id=eq."+ST.id,{is_open:v});
- if(!Array.isArray(r)||!r.length)throw new Error("A loja não mudou: este login não tem permissão para abrir ou fechar a loja. Entre com o login do dono.");
+ // 1º: função segura no banco (set_store_open). Se ainda não existir, tenta a alteração direta.
+ try{await rpc("set_store_open",{p_store_id:ST.id,p_open:v})}
+ catch(e){const m=String(e&&e.message||"");
+  if(/set_store_open|function|404/i.test(m)&&!/permiss/i.test(m)){let r;try{r=await patch("stores","id=eq."+ST.id,{is_open:v})}catch(e2){throw new Error(/permission denied/i.test(e2.message)?"O banco ainda não libera abrir/fechar pelo painel. Falta rodar a atualização no Supabase (set_store_open).":e2.message)}
+   if(!Array.isArray(r)||!r.length)throw new Error("A loja não mudou: este login não tem permissão para abrir ou fechar a loja.")}
+  else throw new Error(/permiss/i.test(m)?"Este login não tem permissão para abrir ou fechar a loja.":m)}
  const[c]=await get("stores","id=eq."+ST.id+"&select=is_open");
  if(!c||c.is_open!==v)throw new Error("Não foi possível confirmar a mudança no servidor. Tente de novo.");setLoja(v)}
 function openBox(re){const b=h("button",{class:"btn "+(ST.is_open?"danger":"pri"),style:"min-width:170px;font-weight:700",onclick:async()=>{b.disabled=true;const v=!ST.is_open;b.textContent=v?"Abrindo…":"Fechando…";if(await run(()=>setOpen(v),v?"Loja aberta: o cardápio voltou a aceitar pedidos":"Loja fechada: o cardápio parou de aceitar pedidos"))re();else{b.disabled=false;b.textContent=ST.is_open?"Fechar a loja":"Abrir a loja"}}},ST.is_open?"Fechar a loja":"Abrir a loja");
