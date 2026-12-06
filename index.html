@@ -322,6 +322,14 @@ function shell(){
  lockRender()}
 function logout(){S=null;clearInterval(poll);if(DEMO){DEMO=false;window.fetch=realFetch}saveS();loginView()}
 function setLoja(open){ST.is_open=open;const e=$("#sLoja");if(e){e.textContent=open?"Loja aberta":"Loja fechada";e.classList.toggle("on",open)}}
+// abrir/fechar a loja: confere no banco se mudou de verdade
+async function setOpen(v){
+ const r=await patch("stores","id=eq."+ST.id,{is_open:v});
+ if(!Array.isArray(r)||!r.length)throw new Error("A loja não mudou: este login não tem permissão para abrir ou fechar a loja. Entre com o login do dono.");
+ const[c]=await get("stores","id=eq."+ST.id+"&select=is_open");
+ if(!c||c.is_open!==v)throw new Error("Não foi possível confirmar a mudança no servidor. Tente de novo.");setLoja(v)}
+function openBox(re){const b=h("button",{class:"btn "+(ST.is_open?"danger":"pri"),style:"min-width:170px;font-weight:700",onclick:async()=>{b.disabled=true;const v=!ST.is_open;b.textContent=v?"Abrindo…":"Fechando…";if(await run(()=>setOpen(v),v?"Loja aberta: o cardápio voltou a aceitar pedidos":"Loja fechada: o cardápio parou de aceitar pedidos"))re();else{b.disabled=false;b.textContent=ST.is_open?"Fechar a loja":"Abrir a loja"}}},ST.is_open?"Fechar a loja":"Abrir a loja");
+ return h("div",{class:"box hj-top"},h("div",null,h("b",{style:"font-size:18px;display:flex;align-items:center;gap:8px"},h("span",{style:"width:10px;height:10px;border-radius:50%;background:"+(ST.is_open?"#16a34a":"#b3322f")}),ST.is_open?"Loja aberta agora":"Loja fechada agora"),h("p",null,ST.is_open?"Os clientes podem fazer pedidos pelo cardápio.":"O cardápio mostra “Fechado” e não aceita pedidos.")),b)}
 function go(k){
  if(GEST.includes(k)&&ROLE!=="owner")return;
  if(GEST.includes(k)&&locked()){menuM(false);return unlockView(k)}
@@ -425,8 +433,7 @@ async function availView(){
    list.replaceChildren(...(blocks.length?blocks:[h("div",{class:"vazio"},q?"Nenhum produto encontrado.":"Nenhum produto cadastrado ainda.")]))};
   draw();
   m.replaceChildren(h("div",{class:"cab"},h("div",null,h("h1",null,"Disponibilidade"),h("p",null,"Abra ou feche a loja e marque o que acabou. Muda na hora no cardápio do cliente."))),
-   h("div",{class:"box hj-top"},h("div",null,owner?sw({checked:ST.is_open,onchange:async e=>{const v=e.target.checked;if(await run(async()=>{const[r]=await patch("stores","id=eq."+ST.id,{is_open:v});setLoja(r.is_open)},v?"Loja aberta":"Loja fechada"))availView();else e.target.checked=!v}},ST.is_open?"Loja aberta agora":"Loja fechada agora"):h("b",{style:"font-size:17px"},ST.is_open?"Loja aberta agora":"Loja fechada agora"),
-    h("p",null,ST.is_open?"Os clientes podem fazer pedidos pelo cardápio.":"O cardápio mostra “Fechado” e não aceita pedidos."))),
+   openBox(availView),
    h("input",{class:"busca",type:"search",placeholder:"Buscar produto…","aria-label":"Buscar produto",value:HQ,oninput:e=>{HQ=e.target.value;draw()}}),list)
  }catch(e){fail(e)}}
 // ---- PRODUTOS ----
@@ -535,7 +542,7 @@ async function storeView(){
   const wa=h("input",{id:"st-wa",inputmode:"numeric",placeholder:"5524999999999",value:C.whatsapp||""});
   const bar=(label,fn)=>h("div",{class:"row",style:"justify-content:flex-end;margin-top:14px"},h("button",{class:"btn pri",onclick:fn},label));
   m.replaceChildren(h("div",{class:"cab"},h("div",null,h("h1",null,"Loja"),h("p",null,"Funcionamento e informações que aparecem no cardápio do cliente."))),
-   h("div",{class:"box hj-top"},h("div",null,sw({checked:ST.is_open,onchange:async e=>{const v=e.target.checked;if(await run(async()=>{const[r]=await patch("stores","id=eq."+ST.id,{is_open:v});setLoja(r.is_open)},v?"Loja aberta":"Loja fechada"))storeView();else e.target.checked=!v}},ST.is_open?"Loja aberta agora":"Loja fechada agora"),h("p",null,ST.is_open?"Os clientes podem fazer pedidos.":"O cardápio mostra “Fechado” e não aceita pedidos."))),
+   openBox(storeView),
    h("div",{class:"box"},h("h2",null,"Tempo de preparo"),h("p",{class:"muted",style:"margin:0"},"Aparece para o cliente como “preparo médio de X min”. Mude sempre que o movimento mudar."),pre,fld("st-prep","Ou digite os minutos",prep),bar("Salvar tempo",savePrep)),
    h("div",{class:"box"},h("h2",null,"Mensagem no topo do cardápio"),fld("st-msg","Texto curto (opcional)",msg),bar("Salvar mensagem",()=>save({banner_message:msg.value.trim()||null},"Mensagem salva"))),
    h("div",{class:"two",style:"gap:0 16px"},
