@@ -586,7 +586,7 @@ async function monthView(){
   h("div",{class:"mes-nav"},h("button",{class:"btn sm","aria-label":"Mês anterior",onclick:()=>mv(-1)},"‹"),h("b",null,nome[0].toUpperCase()+nome.slice(1)),h("button",{class:"btn sm","aria-label":"Próximo mês",disabled:atual||futuro,onclick:()=>mv(1)},"›"),extra));
  m.replaceChildren(cab(),h("div",{class:"vazio"},"Calculando o mês…"));
  try{
-  const cols="id,order_number,created_at,customer_name,order_type,payment_method,payment_status,order_status,subtotal_cents,delivery_fee_cents,discount_cents,pix_fee_cents,total_cents";
+  const cols="*"; // todas as colunas: funciona mesmo se o banco ainda não tiver alguma (ex.: taxa do PIX)
   const[todos,ant]=await Promise.all([ordersRange(ini,fim,cols),ordersRange(pIni,ini,"total_cents,order_status,payment_status")]);
   const ok=todos.filter(vendaOk),its=ok.length?await itemsOf(ok.map(o=>o.id)):[];
   if(tab!=="month")return;
