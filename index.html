@@ -6,6 +6,12 @@
 <title>Vellut — Painel</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#21051d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vellut">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Marcellus&display=swap" rel="stylesheet">
 <style>
@@ -242,7 +248,7 @@ const c2in=c=>(c/100).toFixed(2).replace(".",",");
 const semAc=t=>String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
 let tt;const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2600)};
 // ---- acesso ao banco (Supabase REST, sempre com o login da equipe) ----
-let S=null,ST=null,ROLE="",tab="orders",poll,known=null,sound=true,DEMO=false,demoLock=false;const DEMO_IMG={},realFetch=window.fetch.bind(window);
+let S=null,ST=null,ROLE="",tab="orders",poll,known=null,sound=(()=>{try{return localStorage.getItem("vellut-som")!=="0"}catch(e){return true}})(),DEMO=false,demoLock=false;const DEMO_IMG={},realFetch=window.fetch.bind(window);
 const saveS=()=>{if(DEMO)return;try{S?localStorage.setItem("vellut-adm",JSON.stringify(S)):localStorage.removeItem("vellut-adm")}catch(e){}};
 async function refresh(){const r=await fetch(SB.url+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:S.refresh})});if(!r.ok){S=null;saveS();throw new Error("Sessão expirada. Entre de novo.")}const j=await r.json();S={...S,token:j.access_token,refresh:j.refresh_token,uid:j.user.id,email:j.user.email||S.email};saveS()}
 async function req(path,o={},retry=true){
@@ -266,7 +272,33 @@ const hm=d=>new Date(d).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",ho
 const hora=d=>new Date(d).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
 const minAtras=d=>{const m=Math.round((Date.now()-new Date(d))/60000);return m<1?"agora":m<60?"há "+m+" min":m<1440?"há "+Math.floor(m/60)+" h":hm(d)};
 const fmtTel=t=>{let d=String(t||"").replace(/\D/g,"");if(d.length>11&&d.startsWith("55"))d=d.slice(2);return d.length===11?"("+d.slice(0,2)+") "+d.slice(2,7)+"-"+d.slice(7):d.length===10?"("+d.slice(0,2)+") "+d.slice(2,6)+"-"+d.slice(6):d};
-function beep(){if(!sound)return;try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();o.stop(c.currentTime+.25)}catch(e){}}
+// ---- som de novo pedido e avisos no celular ----
+const VAPID="BFhDJ-8tXZA2gyyIZbMssdgRqx1st_2le41SAwhTW05JH7Ue4GHbgzBy130WRZodAv5YUvnYlD27YG2dFueTfx4";
+let AC=null,lastBeep=0,wake=null,keepOn=(()=>{try{return localStorage.getItem("vellut-tela")!=="0"}catch(e){return true}})();
+function audioCtx(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC}catch(e){return null}}
+function unlockAudio(){const c=audioCtx();if(!c)return;try{const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0)}catch(e){}}
+["pointerdown","touchend","keydown"].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true}));
+function beep(force){if(!sound&&!force)return;const now=Date.now();if(!force&&now-lastBeep<4000)return;lastBeep=now;const c=audioCtx();if(!c)return;
+ try{const notes=[1318.5,1568,2093],t0=c.currentTime+.05;for(let r=0;r<3;r++)notes.forEach((f,i)=>{const t=t0+r*.9+i*.16,o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.45,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.55)})}catch(e){}
+ try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+async function keepAwake(){if(!keepOn||document.hidden||!("wakeLock" in navigator))return;try{if(!wake||wake.released){wake=await navigator.wakeLock.request("screen");wake.addEventListener("release",()=>{wake=null})}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){keepAwake();if(ST&&!DEMO)badgeCheck()}});
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const standalone=()=>window.navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
+const pushOK=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+let pushState="off";
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="novo-pedido"){beep();if(ST&&!DEMO)(tab==="orders"?ordersView(true):badgeCheck())}})}
+const b64u=s=>{const p="=".repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function pushSave(ask){
+ if(DEMO||!ST)return false;
+ if(!pushOK()){pushState=isIOS&&!standalone()?"needhome":"unsupported";return false}
+ if(Notification.permission==="denied"){pushState="denied";return false}
+ if(Notification.permission!=="granted"){if(!ask){pushState="off";return false}const r=await Notification.requestPermission();if(r!=="granted"){pushState=r==="denied"?"denied":"off";return false}}
+ const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+ if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+ const j=sub.toJSON();await rpc("save_push_subscription",{p_store_id:ST.id,p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:navigator.userAgent});
+ pushState="on";return true}
+async function pushOn(){unlockAudio();try{const ok=await pushSave(true);toast(ok?"Avisos ativados neste aparelho":pushState==="needhome"?"Abra o painel pelo ícone da tela de início para ativar":pushState==="denied"?"Notificações bloqueadas nos Ajustes do iPhone":"Não foi possível ativar os avisos")}catch(e){toast("Não foi possível ativar os avisos: "+(e.message||e))}if(tab==="orders")ordersView(true)}
 // ---- gaveta lateral ----
 const dlg=()=>$("#dlg");function modal(title,body,foot,sub){const d=dlg();d.replaceChildren(h("div",{class:"dh"},h("div",null,h("h2",null,title),sub&&h("div",{class:"muted"},sub)),h("button",{class:"fx","aria-label":"Fechar",onclick:()=>d.close()},"×")),h("div",{class:"db"},body),foot&&h("div",{class:"df"},foot));if(!d.open)d.showModal();d.querySelector(".db").scrollTop=0}
 const fail=e=>toast(e&&e.message?e.message:"Algo deu errado. Tente novamente.");
@@ -367,7 +399,7 @@ function unlockView(k){
    h("div",{class:"muted",style:"text-align:center"},"Conta: "+(S.email||"")),h("input",{id:"dvP",type:"password",autocomplete:"current-password","aria-label":"Senha",placeholder:"Senha"}),h("button",{class:"btn pri",id:"dvB",type:"submit"},"Liberar"),h("p",{class:"err",id:"dvM",role:"alert"})),
   h("button",{class:"cancel",type:"button",onclick:close},"Cancelar")));
  document.body.append(ov);const esc=e=>{if(e.key==="Escape"){close();document.removeEventListener("keydown",esc)}};document.addEventListener("keydown",esc);setTimeout(()=>$("#dvP").focus(),50)}
-function start(){tab="orders";shell();view();clearInterval(poll);known=null;poll=setInterval(()=>{if(dlg().open)return;if(tab==="orders")ordersView(true);else badgeCheck()},8000)}
+function start(){if(!DEMO){pushSave(false).catch(()=>{}).then(()=>{if(tab==="orders")ordersView(true)});keepAwake()}tab="orders";shell();view();clearInterval(poll);known=null;poll=setInterval(()=>{if(dlg().open)return;if(tab==="orders")ordersView(true);else badgeCheck()},8000)}
 function view(quiet){({orders:ordersView,avail:availView,month:monthView,products:productsView,extras:extrasView,zones:zonesView,store:storeView})[tab](quiet)}
 // ---- PEDIDOS (cartões no estilo do Pratô) ----
 let OF="active",live=false;
@@ -428,7 +460,10 @@ async function imprimeNota(o,its,ops){
 async function ordersView(quiet){
  const m=$("#main");if(!m)return;
  const top=()=>h("div",{class:"cab"},h("div",null,h("h1",null,"Pedidos"),h("p",null,"Os pedidos do cardápio chegam aqui na hora. Concluídos e cancelados ficam visíveis por 24 horas.")),
-  h("div",{class:"ped-top"},h("span",{class:"aovivo"+(live?" on":"")},live?"Ao vivo":"Conectando…"),sw({checked:sound,onchange:e=>{sound=e.target.checked}},"Som de novo pedido"),h("button",{class:"btn sm",onclick:()=>ordersView()},"Atualizar")));
+  h("div",{class:"ped-top"},h("span",{class:"aovivo"+(live?" on":"")},live?"Ao vivo":"Conectando…"),sw({checked:sound,onchange:e=>{sound=e.target.checked;try{localStorage.setItem("vellut-som",sound?"1":"0")}catch(_){}if(sound)beep(true)}},"Som de novo pedido"),
+  ("wakeLock" in navigator)&&sw({checked:keepOn,onchange:e=>{keepOn=e.target.checked;try{localStorage.setItem("vellut-tela",keepOn?"1":"0")}catch(_){}if(keepOn)keepAwake();else if(wake){wake.release();wake=null}}},"Tela sempre ligada"),
+  !DEMO&&(pushState==="on"?h("span",{class:"aovivo on"},"Avisos no celular ativados"):h("button",{class:"btn sm pri",onclick:pushOn},pushState==="needhome"?"Avisos: abra pelo ícone":pushState==="denied"?"Avisos bloqueados":"Ativar avisos no celular")),
+  h("button",{class:"btn sm",onclick:()=>beep(true)},"Testar som"),h("button",{class:"btn sm",onclick:()=>ordersView()},"Atualizar")));
  if(!quiet&&!m.children.length)m.replaceChildren(top(),h("div",{class:"vazio"},"Carregando pedidos…"));
  try{
   const all=await get("orders","store_id=eq."+ST.id+"&order=created_at.desc&limit=100&select=*");live=true;badges(all);
